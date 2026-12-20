@@ -184,3 +184,55 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 .tel-url { font-family: monospace; font-size: 14px; background: #fff; border: 3px dashed #e2588f; border-radius: 8px; padding: 10px; margin: 10px 0 14px; word-break: break-all; user-select: all; }
 .tel-box .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .tel-quand { margin-top: 16px; background: none; border: none; color: #6b5a7a; font-family: inherit; font-size: 9px; text-decoration: underline; cursor: pointer; }
+
+/* Scènes (concert, boîte de nuit) */
+#scene { position: fixed; inset: 0; z-index: 16; background: #000; }
+#scene.hidden { display: none; }
+#scene-cv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+#scene-title { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 13px; text-shadow: 0 2px 0 #000, 0 0 8px #000; white-space: nowrap; }
+#scene-ui { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); text-align: center; }
+#scene-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#scene-msg { color: #fff; font-size: 10px; margin-bottom: 10px; text-shadow: 0 2px 0 #000; }
+#scene-flash { position: absolute; inset: 0; background: #fff; opacity: .85; }
+#scene-flash.hidden { display: none; }
+.fx-global { position: fixed !important; inset: 0; z-index: 14 !important; pointer-events: none; }
+/* Réglages */
+.set-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 11px; }
+.set-row span:first-child { width: 110px; }
+.set-row input[type=range] { flex: 1; accent-color: #e2588f; }
+.set-row span:last-child { width: 32px; text-align: right; }
+#modal-box h3 { font-size: 11px; margin: 16px 0 8px; }
+.pistes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; max-height: 300px; overflow: auto; padding: 4px; }
+.piste { font-family: inherit; background: #fffdf7; border: 3px solid #3a3a52; border-radius: 8px; padding: 6px; cursor: pointer; text-align: center; color: #2b2b3a; }
+.piste.on { border-color: #e2588f; box-shadow: 0 0 0 3px #ffd0e2; }
+.piste.off { opacity: .45; }
+.piste .cover { width: 100%; aspect-ratio: 1; border-radius: 4px; overflow: hidden; background: #ddd; }
+.piste .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover-fake { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; padding: 4px; box-sizing: border-box; }
+.cover-fake span { font-size: 26px; } .cover-fake b { font-size: 7px; line-height: 1.4; margin-top: 4px; text-shadow: 0 1px 0 #0006; }
+.piste .pt { font-size: 7px; margin-top: 6px; line-height: 1.4; } .piste .pa { font-size: 6px; color: #776; margin-top: 2px; } .piste .ps { font-size: 6px; color: #c2185b; margin-top: 2px; word-break: break-all; }
+/* Quiz du village / blind test */
+.qflag { text-align: center; margin: 6px 0 10px; } .qflag img { width: 150px; border: 3px solid #3a3a52; border-radius: 4px; }
+.qchoix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; } .qchoix .pbtn { font-size: 10px; line-height: 1.5; }
+.qchoix.bt small { display: block; font-size: 7px; color: #776; margin-top: 3px; }
+
+#scene-sub { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); width: min(820px, 90vw); color: #fff; font-size: 14px; line-height: 2; text-align: center; text-shadow: 0 2px 0 #000, 0 0 10px #000; letter-spacing: 1px; }
+#scene-sub.hidden, #scene-poster.hidden { display: none; }
+#scene-poster { position: absolute; top: 6%; left: 50%; transform: translateX(-50%); height: 56%; border: 3px solid #111; box-shadow: 0 0 40px #000; animation: posterIn 1.2s ease; }
+@keyframes posterIn { from { opacity: 0; transform: translateX(-50%) scale(.92); } }
+/* Fête foraine */
+.jf-cv { display: block; margin: 10px auto; width: min(560px, 80vw); height: auto; image-rendering: pixelated; border: 3px solid #3a3a52; border-radius: 6px; }
+.sharkai-photo img { display: block; max-height: 42vh; max-width: 100%; margin: 8px auto; border-radius: 8px; border: 4px solid #fff; box-shadow: 0 4px 0 #3a3a52; transform: rotate(-2deg); }
+/* Cartes */
+.carte-big { position: relative; width: min(330px, 70vw); margin: 8px auto; border-radius: 14px; overflow: hidden; animation: carteIn .9s cubic-bezier(.2,1.4,.4,1); }
+.carte-big img { display: block; width: 100%; }
+.carte-shine { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); background-size: 250% 100%; animation: shine 2.4s infinite; pointer-events: none; }
+@keyframes shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+@keyframes carteIn { from { transform: rotateY(90deg) scale(.6); } }
+.cartes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.carte-mini { font-family: inherit; font-size: 7px; line-height: 1.5; background: #fffdf7; border: 3px solid #3a3a52; border-radius: 8px; padding: 5px; cursor: pointer; color: #2b2b3a; }
+.carte-mini .cm-img { aspect-ratio: 63/88; border-radius: 5px; overflow: hidden; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.carte-mini .cm-img img { width: 100%; height: 100%; object-fit: cover; }
+.carte-mini .cm-img.dos { background: repeating-linear-gradient(45deg, #2a5ab8 0 6px, #3a6ad0 6px 12px); color: #ffd65a; font-size: 28px; }
+.carte-mini:not(.ok) { cursor: default; } .carte-mini .cm-ou { color: #776; }
+.carte-page { text-align: center; } .carte-img { width: min(300px, 60vw); border-radius: 12px; box-shadow: 0 6px 0 #3a3a52; animation: carteIn .9s cubic-bezier(.2,1.4,.4,1); }

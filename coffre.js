@@ -73,5 +73,12 @@
   const toutLire = () => Promise.all(Object.keys(C.coffre).map(Number).filter((n) => cles[n]).map((n) => lire(n).catch(() => {})));
   const devActif = () => { try { return !!sessionStorage.getItem(DEVK); } catch (e) { return false; } };
 
-  window.Coffre = { ouvrir, pret: (n) => !!pret[n], dev, devActif, toutLire };
+  // fichiers hors maisons (bande-son, pochettes) : déchiffrés à la demande
+  const urls = {};
+  function fichier(rel) {
+    const e = C.fichiers && C.fichiers[rel]; if (!e) return Promise.reject(Error('absent'));
+    if (!urls[rel]) urls[rel] = (async () => { const k = await cle(e.n); const res = await fetch(e.f); const data = await aesDec(k, new Uint8Array(await res.arrayBuffer())); return URL.createObjectURL(new Blob([data], { type: e.mime })); })().catch((err) => { delete urls[rel]; throw err; });
+    return urls[rel];
+  }
+  window.Coffre = { ouvrir, pret: (n) => !!pret[n], dev, devActif, toutLire, fichier };
 })();

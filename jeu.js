@@ -3,14 +3,16 @@
   'use strict';
   const C = window.CONFIG;
   const COF = window.Coffre || null; // version en ligne (contenu chiffré)
-  const T = 16, MW = 64, MH = 56;
+  const T = 16, MW = 96, MH = 56;
   const $ = (s) => document.querySelector(s);
   const SAVE_KEY = 'ratville-save-v1', DEVSET_KEY = 'ratville-dev-v1', DEVAUTH_KEY = 'ratville-dev-auth';
   const NCASES = 26;
 
   /* ================= SAUVEGARDE ================= */
-  const blank = () => ({ opened: {}, solved: {}, sac: [], bons: {}, jeux: {}, fruits: {}, ach: {}, talked: {}, pos: null, georgieHome: false, ratou: 0, son: true, intro: false });
+  const blank = () => ({ opened: {}, solved: {}, sac: [], bons: {}, jeux: {}, fruits: {}, ach: {}, talked: {}, pos: null, georgieHome: false, ratou: 0, son: true, intro: false, feux: [], fin: false, reglages: null, cartes: {}, fete: {}, sharkai: false });
   let save; try { save = Object.assign(blank(), JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { save = blank(); }
+  if (!save.reglages) save.reglages = { mus: save.son === false ? 0 : 70, fx: save.son === false ? 0 : 80, piste: 'ratville' };
+  const R = () => save.reglages;
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
   /* ================= MODE DEV ================= */
@@ -36,7 +38,7 @@
   const caseOf = (n) => C.cases.find(c => c.n === n) || { n, titre: 'Maison ' + n, pages: [] };
 
   /* ================= AUDIO ================= */
-  let AC = null, master, bgmGain, bgmNext = 0, bgmStep = 0, bgmMuted = false;
+  let AC = null, master, sfxGain, bgmGain, bgmNext = 0, bgmStep = 0, bgmMuted = false;
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const MEL = [[76, 2], [79, 2], [81, 2], [79, 2], [76, 4], [72, 4], [74, 2], [76, 2], [74, 2], [72, 2], [69, 8],
     [72, 2], [74, 2], [76, 2], [79, 2], [81, 4], [84, 4], [83, 2], [81, 2], [79, 2], [76, 2], [79, 8]];
@@ -45,12 +47,14 @@
   function initAudio() {
     if (AC) return;
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    master = AC.createGain(); master.gain.value = save.son ? 1 : 0; master.connect(AC.destination);
-    bgmGain = AC.createGain(); bgmGain.gain.value = 0.05; bgmGain.connect(master);
+    master = AC.createGain(); master.gain.value = 1; master.connect(AC.destination);
+    sfxGain = AC.createGain(); sfxGain.gain.value = R().fx / 100; sfxGain.connect(master);
+    bgmGain = AC.createGain(); bgmGain.gain.value = 0; bgmGain.connect(master);
+    applyPiste();
     bgmNext = AC.currentTime + 0.1;
     setInterval(scheduleBgm, 150);
   }
-  function tone(f, start, dur, type = 'square', gain = 0.06, dest = master) {
+  function tone(f, start, dur, type = 'square', gain = 0.06, dest = sfxGain) {
     if (!AC) return;
     const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(gain, start); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
@@ -67,7 +71,38 @@
       bgmStep++; bgmNext += EIGHTH;
     }
   }
-  function setBgm(on) { if (!AC) return; bgmMuted = !on; bgmGain.gain.setTargetAtTime(on ? 0.05 : 0, AC.currentTime, 0.3); }
+  // bande-son : chiptune du village ou un mp3 choisi dans les réglages
+  let bgAudio = null, pisteOk = false, bgWanted = true;
+  function chipLevel() { return (bgWanted && !pisteOk ? 0.05 : 0) * R().mus / 100; }
+  function setBgm(on) {
+    bgWanted = on;
+    if (AC) bgmGain.gain.setTargetAtTime(chipLevel(), AC.currentTime, 0.3);
+    if (bgAudio && pisteOk) { if (on) bgAudio.play().catch(() => {}); else bgAudio.pause(); }
+  }
+  function applyVolumes() {
+    if (AC) { sfxGain.gain.value = R().fx / 100; bgmGain.gain.setTargetAtTime(chipLevel(), AC.currentTime, 0.1); }
+    if (bgAudio) bgAudio.volume = Math.min(1, R().mus / 100);
+  }
+  function applyPiste() {
+    const pi = (C.bandeSon || []).find(x => x.id === R().piste);
+    if (bgAudio) { bgAudio.pause(); bgAudio = null; } pisteOk = false;
+    if (pi && pi.src) {
+      const a = new Audio(); a.loop = true; bgAudio = a; a.volume = Math.min(1, R().mus / 100);
+      resolveSrc(pi.src).then((u) => { if (bgAudio !== a) return; a.src = u; a.oncanplay = () => { if (bgAudio !== a || pisteOk) return; pisteOk = true; applyVolumes(); if (bgWanted && !sceneOpen()) a.play().catch(() => {}); }; a.onerror = () => { if (bgAudio === a) { pisteOk = false; applyVolumes(); } }; a.load(); },
+        () => { pisteOk = false; applyVolumes(); });
+    }
+    applyVolumes();
+  }
+  // fichiers (mp3, pochettes) : chiffrés dans la version en ligne
+  function resolveSrc(src) { if (!src) return Promise.reject(Error('vide')); if (COF && C.fichiers && C.fichiers[src]) return COF.fichier(src); if (COF && C.coffre) return Promise.reject(Error('absent')); return Promise.resolve(src); }
+  const dispoCache = {};
+  function fichierDispo(src) {
+    if (dispoCache[src]) return dispoCache[src];
+    return dispoCache[src] = resolveSrc(src).then((u) => new Promise((ok) => {
+      const a = new Audio(); let done = false; const fin = (v) => { if (!done) { done = true; ok(v ? u : null); } };
+      a.preload = 'metadata'; a.onloadedmetadata = () => fin(true); a.onerror = () => fin(false); setTimeout(() => fin(false), 6000); a.src = u;
+    }), () => null);
+  }
   function sfx(k) {
     if (!AC) return; const t = AC.currentTime;
     if (k === 'blip') tone(1046, t, 0.03, 'square', 0.03);
@@ -135,8 +170,8 @@
   ROWS.forEach((y, r) => [9, 18, 27, 36].forEach((gx, c) => pats[(r * 3 + c * 2 + 1) % pats.length](gx, y)));
   houses.forEach(h => { if (!h.big) place('lamp', h.x, h.y + 4); });
   [3, ...ROWS.map(y => y + 7)].forEach(y => { for (let x = 3; x < 46; x++) if (rnd() < 0.1) place('bush', x, y); });
-  for (let y = 0; y < MH; y++) { place('bush', 0, y); place('bush', MW - 1, y); }
-  for (let x = 0; x < MW; x++) { place('bush', x, 0); place('bush', x, MH - 1); place('bush', x, MH - 2); }
+  for (let y = 0; y < MH; y++) { place('bush', 0, y, 1, 1, false, { border: 1 }); place('bush', MW - 1, y, 1, 1, false, { border: 1 }); }
+  for (let x = 0; x < MW; x++) { place('bush', x, 0, 1, 1, false, { border: 1 }); place('bush', x, MH - 1, 1, 1, false, { border: 1 }); place('bush', x, MH - 2, 1, 1, false, { border: 1 }); }
   // place de la maison 26
   place('pine', 16, 45, 1, 2); place('pine', 33, 45, 1, 2); place('cherry', 14, 47, 2, 2); place('cherry', 34, 47, 2, 2);
   place('lamp', 22, 51, 1, 1, true); place('lamp', 27, 51, 1, 1, true);
@@ -157,6 +192,29 @@
   // Italie
   place('pizza', 50, 44, 2, 2, true); place('fountain', 57, 46, 2, 2, true); place('cherry', 51, 48, 2, 2, true); place('flagIT', 60, 44, 1, 1, true);
   place('yurt', 60, 51, 2, 2, true); for (let j = 51; j < 53; j++) for (let i = 60; i < 62; i++) things[I(i, j)] = { type: 'yurt' };
+  place('flagLGBT', 50, 1, 1, 2, true);
+  // quartier de la nuit (à l'est) : salle de concert + boîte de nuit
+  rect(ground, 62, 8, 17, 2, 1); rect(ground, 62, 24, 17, 2, 1); rect(ground, 62, 40, 17, 2, 1); rect(ground, 63, 8, 2, 34, 1);
+  const BLDG = [
+    { id: 'concert', x: 66, y: 11, w: 12, h: 8, front: { x: 71, y: 19 } },
+    { id: 'club', x: 67, y: 29, w: 10, h: 7, front: { x: 71, y: 36 } },
+    { id: 'cinema', x: 81, y: 28, w: 12, h: 8, front: { x: 86, y: 36 } },
+    { id: 'cheval', x: 81, y: 16, w: 5, h: 3, front: { x: 83, y: 19 }, len: 1 },
+    { id: 'carabine', x: 89, y: 16, w: 5, h: 3, front: { x: 91, y: 19 }, len: 1 },
+  ];
+  // fête foraine (en haut à droite) + cinéma
+  rect(ground, 78, 8, 18, 2, 1); rect(ground, 78, 24, 18, 2, 1); rect(ground, 78, 40, 18, 2, 1);
+  rect(ground, 80, 1, 15, 22, 3); rect(ground, 86, 1, 2, 23, 1); rect(ground, 80, 11, 15, 2, 1); rect(ground, 80, 20, 15, 2, 1);
+  BLDG.forEach(b => { rect(ground, b.front.x, b.front.y, 2, b.len || (b.id === 'concert' ? 5 : 4), 1); rect(solid, b.x, b.y, b.w, b.h, 1); for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) things[I(i, j)] = { type: b.id, b }; });
+  place('lamp', 70, 19, 1, 1, true); place('lamp', 73, 19, 1, 1, true); place('lamp', 70, 36, 1, 1, true); place('lamp', 73, 36, 1, 1, true);
+  place('billboard', 67, 2, 6, 4, true); place('pine', 75, 2, 1, 2, true); place('pine', 77, 4, 1, 2, true); place('pine', 66, 44, 1, 2, true);
+  [[67, 21], [76, 21], [66, 38], [77, 38], [68, 46], [74, 47], [77, 50]].forEach(([x, y]) => place('pine', x, y, 1, 2, true));
+  place('roue', 80, 1, 6, 7, true); place('manege', 89, 2, 6, 5, true);
+  const STANDS = [[80, 13], [83, 13], [89, 13], [92, 13]];
+  STANDS.forEach(([x, y], k) => { place('stand', x, y, 3, 2, true, { k }); for (let j = y; j < y + 2; j++) for (let i = x; i < x + 3; i++) things[I(i, j)] = { type: 'bouffe', k }; });
+  [[94, 8], [80, 9]].forEach(([x, y]) => place('lamp', x, y, 1, 1, true));
+  place('pine', 80, 44, 1, 2, true); place('pine', 94, 44, 1, 2, true); place('cherry', 85, 45, 2, 2, true); place('cherry', 90, 47, 2, 2, true); place('bench', 87, 50, 2, 1, true);
+  place('cherry', 70, 44, 2, 2, true); place('bench', 72, 50, 2, 1, true); place('cherry', 66, 26, 2, 2, true); place('cherry', 75, 26, 2, 2, true);
 
   // panneaux
   const signs = [
@@ -166,6 +224,10 @@
     { x: 53, y: 26, txt: () => ['🐾 PARC DES RATS, CHATS, CHIENS & RATONS', 'Interdit aux allergiques (j\'espère que t\'es pas allergique 👀).'] },
     { x: 53, y: 42, txt: () => ['🇮🇹 PICCOLA ITALIA', 'Pizza, pasta, et GORGONZOLAAAA 🤌'] },
   ];
+  signs.push({ x: 69, y: 20, txt: () => ['🎤 SALLE DE CONCERT DE RATVILLE', `Ce soir : ${(C.concert && C.concert.artiste) || 'Billie Eilish'} 🖤 Complet. Mais pour toi il reste une place.`, 'Entre par la grande porte.'] });
+  signs.push({ x: 69, y: 37, txt: () => ['🪩 CLUB LE 22H36', 'Ouvert toute la nuit. Dress code : être sucrée.', 'Videur : « Toi tu rentres. T\'es sur la liste de ' + C.auteur + '. »'] });
+  signs.push({ x: 85, y: 22, txt: () => ['🎡 FÊTE FORAINE DE RATVILLE', 'Grande roue, manège, barbe à papa… et deux stands de jeux.', '🏇 Course de chevaux + 🎯 Carabine : gagne aux DEUX pour remporter la GROSSE PELUCHE 🦈'] });
+  signs.push({ x: 85, y: 37, txt: () => ['🎬 CINÉMA DE RATVILLE', 'À l\'affiche : « La Femme de ménage » et « L\'HOTISTE » (un film à se glacer le sang).'] });
   signs.push({ x: 11, y: 46, txt: () => ['🍎🥭 LE VERGER DE RATVILLE', 'Pommes, litchis et mangues. Oui, en plein hiver. C\'est magique, cherche pas.', 'Approche-toi d\'un arbre et appuie sur Espace pour cueillir.'] });
   signs.forEach(s => { place('sign', s.x, s.y, 1, 1, true); things[I(s.x, s.y)] = { type: 'sign', s }; });
 
@@ -194,9 +256,15 @@
   (C.villageois || []).forEach((nom, k) => {
     const row = ROWS[k % ROWS.length], sy = row + 5 + (k % 2), sx = 6 + ((k * 13) % 38);
     const palObj = { h: HAIRS[k % HAIRS.length], b: HAIRS[k % HAIRS.length], s: SKINS[(k * 3) % SKINS.length], e: '#222', m: '#a0483a', j: VPALS[k % VPALS.length], w: VPALS[(k + 3) % VPALS.length], p: ['#2a2a5a', '#3a3a3a', '#5a3a22'][k % 3], k: '#222' };
-    npcs.push({ kind: 'human', name: nom, x: sx, y: sy, home: [3, row + 5, 43, 2], palObj, villager: true });
+    npcs.push({ kind: 'human', name: nom, x: sx, y: sy, home: [3, row + 5, 43, 2], palObj, villager: true, lines: nom === 'Nesrine' ? 'nesrine' : undefined });
   });
-  npcs.forEach(n => { n.px = n.x * T; n.py = n.y * T; n.dir = 'down'; n.moving = false; n.wait = 60 + Math.random() * 200; n.flip = false; });
+  const SP = C.speciaux || {};
+  const spPal = (h, s, j, w, p) => ({ h, b: h, s, e: '#222', m: '#c25a5a', j, w, p, k: '#222' });
+  if (SP.juliette) npcs.push({ kind: 'human', sp: 'juliette', name: SP.juliette.nom, x: 53, y: 3, home: [51, 2, 10, 4], palObj: spPal('#5a3a22', '#f2c6a0', '#1d4fa0', '#ffffff', '#1d4fa0'), ballon: true });
+  if (SP.manok) npcs.push({ kind: 'human', sp: 'manok', name: SP.manok.nom, x: 58, y: 8, home: [48, 8, 14, 2], palObj: spPal('#1a1a1a', '#d9a57a', '#2a2a2a', '#ffd65a', '#3a3a3a') });
+  if (SP.emma) npcs.push({ kind: 'human', sp: 'emma', name: SP.emma.nom, x: 20, y: 25, home: [3, 25, 43, 2], palObj: spPal('#c98a3a', '#f6d2b5', '#f2a6c4', '#ffffff', '#5b8fd6') });
+  if (SP.elena) npcs.push({ kind: 'human', sp: 'elena', name: SP.elena.nom, x: 30, y: 17, home: [3, 17, 43, 2], palObj: spPal('#2a1a10', '#f2c6a0', '#e0435a', '#ffd65a', '#2a2a5a') });
+  npcs.forEach(n => { n.x0 = n.x; n.y0 = n.y; n.px = n.x * T; n.py = n.y * T; n.dir = 'down'; n.moving = false; n.wait = 60 + Math.random() * 200; n.flip = false; });
   const npcAt = (x, y) => npcs.find(n => !n.follow && (n.x === x && n.y === y) || (n.moving && n.tx === x && n.ty === y));
 
   /* ================= DESSIN DE LA CARTE ================= */
@@ -214,12 +282,15 @@
     for (const ch of str) { const b = DIG[ch]; for (let k = 0; k < 15; k++) if (b[k] === '1') f(c, x + (k % 3) * s, y + (k / 3 | 0) * s, s, s, col); x += 4 * s; } }
   const HEART = ['.xx.xx.', 'xxxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...'];
 
+  let OCEAN = false; // Mélodie = thème océan, Elsa = thème neige
   function drawGround() {
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       const g = ground[I(x, y)], px = x * T, py = y * T;
-      if (g === 0) { f(m, px, py, T, T, '#eef4f8'); for (let k = 0; k < 3; k++) f(m, px + rnd() * 15, py + rnd() * 15, 1, 1, '#d5e3ee'); if (rnd() < 0.05) f(m, px + 5, py + 9, 2, 1, '#c8d9e6'); }
+      if (g === 0 && OCEAN) { f(m, px, py, T, T, (x + y) % 2 ? '#f6e7c1' : '#f3e3ba'); for (let k = 0; k < 3; k++) f(m, px + rnd() * 15, py + rnd() * 15, 1, 1, '#e2cd98');
+        const r0 = rnd(); if (r0 < 0.03) { f(m, px + 6, py + 6, 3, 3, '#f7a6b8'); f(m, px + 7, py + 5, 1, 1, '#fff'); } else if (r0 < 0.05) { const sx = px + 7, sy = py + 7; f(m, sx - 2, sy, 5, 1, '#f08a3a'); f(m, sx, sy - 2, 1, 5, '#f08a3a'); f(m, sx - 1, sy + 1, 1, 1, '#f08a3a'); f(m, sx + 1, sy + 1, 1, 1, '#f08a3a'); } }
+      else if (g === 0) { f(m, px, py, T, T, '#eef4f8'); for (let k = 0; k < 3; k++) f(m, px + rnd() * 15, py + rnd() * 15, 1, 1, '#d5e3ee'); if (rnd() < 0.05) f(m, px + 5, py + 9, 2, 1, '#c8d9e6'); }
       else if (g === 1) { f(m, px, py, T, T, '#e6d5b0'); f(m, px, py + 7, T, 1, '#cdb98f'); f(m, px, py + 15, T, 1, '#cdb98f'); f(m, px + ((y % 2) ? 4 : 12), py, 1, 7, '#cdb98f'); f(m, px + ((y % 2) ? 12 : 4), py + 8, 1, 7, '#cdb98f'); }
-      else if (g === 2) { f(m, px, py, T, T, '#a9daf2'); f(m, px + 2 + rnd() * 6, py + 4 + rnd() * 8, 5, 1, '#e2f6ff'); }
+      else if (g === 2) { f(m, px, py, T, T, OCEAN ? '#4fc3d6' : '#a9daf2'); f(m, px + 2 + rnd() * 6, py + 4 + rnd() * 8, 5, 1, '#e2f6ff'); }
       else if (g === 3) { f(m, px, py, T, T, (x + y) % 2 ? '#6fbf73' : '#68b86c'); if (rnd() < .3) f(m, px + rnd() * 14, py + rnd() * 14, 1, 2, '#4f9f55'); }
       else if (g === 4) { f(m, px, py, T, T, '#f2d49b'); for (let k = 0; k < 2; k++) f(m, px + rnd() * 15, py + rnd() * 15, 1, 1, '#d9b877'); }
     }
@@ -227,14 +298,17 @@
   function drawObj(o) {
     const px = o.x * T, py = o.y * T;
     switch (o.type) {
-      case 'pine': f(m, px + 6, py + 25, 4, 7, '#6b4226');
+      case 'pine': if (OCEAN) { for (let k = 0; k < 20; k++) f(m, px + 6 + Math.round(Math.sin(k / 6) * 2), py + 10 + k, 4, 1, k % 3 ? '#a0683a' : '#7a4a2e');
+          [[-7, 2], [7, 2], [-5, -2], [5, -2], [0, -4]].forEach(([dx, dy]) => { for (let k = 0; k < 8; k++) f(m, px + 8 + dx * k / 7, py + 10 + dy + Math.abs(k - 3) * 0.6 - (dx ? 0 : k * 0.8), 3, 2, k % 2 ? '#2f9a4e' : '#3fb86a'); });
+          disc(m, px + 8, py + 11, 2, '#7a4a2e'); break; }
+        f(m, px + 6, py + 25, 4, 7, '#6b4226');
         for (let i = 0; i < 25; i++) { const tier = i / 8 | 0, k = i % 8; const w = Math.min(15, 3 + k * 1.4 + tier * 2) | 0; const x0 = px + 8 - (w >> 1);
           f(m, x0, py + 1 + i, w, 1, k < 2 ? '#ffffff' : '#2f7d4e'); f(m, px + 8, py + 1 + i, w >> 1, 1, k < 2 ? '#e4eef5' : '#256a40'); } break;
       case 'fruit': {
         f(m, px + 13, py + 20, 6, 12, '#7a4a2e'); f(m, px + 12, py + 30, 8, 2, '#5a3a22');
         const leaf = o.fr === 'litchi' ? '#2f6f3e' : o.fr === 'mangue' ? '#3f8f4a' : '#4fa04e';
         disc(m, px + 16, py + 13, 12, shade(leaf, -0.2)); disc(m, px + 15, py + 12, 10, leaf); disc(m, px + 12, py + 8, 4, shade(leaf, 0.2));
-        for (let k = 0; k < 5; k++) f(m, px + 7 + rnd() * 16, py + 2 + rnd() * 3, 3, 1, '#fff');
+        for (let k = 0; k < 5; k++) { const a = px + 7 + rnd() * 16, b = py + 2 + rnd() * 3; if (!OCEAN) f(m, a, b, 3, 1, '#fff'); }
         const spots = [[8, 10], [20, 8], [14, 16], [22, 16], [10, 19], [17, 4]];
         spots.forEach(([sx, sy]) => {
           if (o.fr === 'pomme') { disc(m, px + sx, py + sy, 2, '#d9302f'); f(m, px + sx - 1, py + sy - 1, 1, 1, '#ff8a80'); f(m, px + sx, py + sy - 3, 1, 1, '#5a3a22'); }
@@ -246,12 +320,24 @@
         f(m, px + 12, py + 22, 8, 10, '#c0392b'); f(m, px + 13, py + 23, 6, 9, '#ffd65a'); disc(m, px + 16, py + 6, 3, '#c0392b'); f(m, px + 4, py + 12, 24, 1, '#c99a3a'); f(m, px + 6, py + 4, 20, 3, '#fff'); break;
       case 'cherry': f(m, px + 13, py + 20, 6, 12, '#7a4a2e'); disc(m, px + 16, py + 13, 12, '#e98fb4'); disc(m, px + 14, py + 11, 9, '#f4a7c6'); disc(m, px + 12, py + 8, 4, '#fbd0e2');
         for (let k = 0; k < 7; k++) f(m, px + 6 + rnd() * 20, py + 3 + rnd() * 6, 2, 2, '#fff'); break;
-      case 'snowman': disc(m, px + 8, py + 11, 5, '#c9d6e2'); disc(m, px + 8, py + 11, 4, '#fff'); disc(m, px + 8, py + 5, 3, '#c9d6e2'); disc(m, px + 8, py + 5, 3, '#fff');
+      case 'snowman': if (OCEAN) { f(m, px + 1, py + 9, 14, 7, '#e8c88a'); f(m, px + 3, py + 4, 10, 6, '#e8c88a'); f(m, px + 6, py + 1, 4, 4, '#e8c88a'); f(m, px + 1, py + 8, 2, 1, '#d9b877'); f(m, px + 13, py + 8, 2, 1, '#d9b877');
+          f(m, px + 7, py + 11, 2, 5, '#b89458'); f(m, px + 8, py - 3, 1, 4, '#5a3a22'); f(m, px + 9, py - 3, 3, 2, '#e0435a'); break; }
+        disc(m, px + 8, py + 11, 5, '#c9d6e2'); disc(m, px + 8, py + 11, 4, '#fff'); disc(m, px + 8, py + 5, 3, '#c9d6e2'); disc(m, px + 8, py + 5, 3, '#fff');
         f(m, px + 6, py + 4, 1, 1, '#222'); f(m, px + 9, py + 4, 1, 1, '#222'); f(m, px + 8, py + 6, 3, 1, '#f08a2a'); f(m, px + 4, py + 8, 8, 1, '#e0435a'); break;
       case 'lamp': f(m, px + 7, py + 5, 2, 11, '#3c3c4a'); f(m, px + 5, py + 1, 6, 5, '#3c3c4a'); f(m, px + 6, py + 2, 4, 3, '#ffe38a'); f(m, px + 5, py + 0, 6, 1, '#fff'); break;
-      case 'bench': f(m, px + 2, py + 6, 28, 3, '#a0683a'); f(m, px + 2, py + 10, 28, 3, '#a0683a'); f(m, px + 4, py + 13, 2, 3, '#5a3a22'); f(m, px + 26, py + 13, 2, 3, '#5a3a22'); f(m, px + 2, py + 5, 28, 1, '#fff'); break;
+      case 'bench': f(m, px + 2, py + 6, 28, 3, '#a0683a'); f(m, px + 2, py + 10, 28, 3, '#a0683a'); f(m, px + 4, py + 13, 2, 3, '#5a3a22'); f(m, px + 26, py + 13, 2, 3, '#5a3a22'); if (!OCEAN) f(m, px + 2, py + 5, 28, 1, '#fff'); break;
       case 'gift': f(m, px + 3, py + 6, 10, 9, '#e0435a'); f(m, px + 7, py + 6, 2, 9, '#ffd65a'); f(m, px + 3, py + 9, 10, 2, '#ffd65a'); f(m, px + 5, py + 3, 2, 3, '#ffd65a'); f(m, px + 9, py + 3, 2, 3, '#ffd65a'); break;
-      case 'bush': disc(m, px + 8, py + 9, 6, '#2f7d4e'); disc(m, px + 7, py + 8, 4, '#3f8f5a'); f(m, px + 4, py + 3, 8, 2, '#fff'); f(m, px + 3, py + 4, 2, 1, '#fff'); break;
+      case 'bush': if (OCEAN && o.border) { f(m, px, py, T, T, '#3aa9c9'); f(m, px, py + ((o.x + o.y) % 2) * 5 + 3, T, 2, '#bff3ff'); f(m, px + 4, py + 11, 6, 1, '#8fdcf0'); break; }
+        disc(m, px + 8, py + 9, 6, '#2f7d4e'); disc(m, px + 7, py + 8, 4, '#3f8f5a'); if (!OCEAN) { f(m, px + 4, py + 3, 8, 2, '#fff'); f(m, px + 3, py + 4, 2, 1, '#fff'); } break;
+      case 'roue': f(m, px + 46, py + 48, 4, 62, '#5a5a6a'); f(m, px + 30, py + 106, 36, 6, '#5a5a6a'); f(m, px + 20, py + 100, 56, 6, '#7a7a8a'); break;
+      case 'manege': f(m, px + 4, py + 56, 88, 22, '#e0435a'); f(m, px + 4, py + 62, 88, 4, '#ffd65a'); f(m, px + 46, py + 14, 4, 46, '#d8b04a'); break;
+      case 'stand': { const col = ['#ff7eb6', '#f0a040', '#e0435a', '#8a6ad1'][o.k % 4]; f(m, px + 2, py + 12, 44, 20, '#f6ead0'); f(m, px + 2, py + 12, 44, 3, '#c9b48a');
+        for (let k = 0; k < 6; k++) f(m, px + k * 8, py + 2, 8, 10, k % 2 ? '#fff' : col); f(m, px, py + 11, 48, 2, '#4a3328'); f(m, px + 4, py + 20, 40, 3, '#a0683a');
+        m.font = '12px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; m.textAlign = 'center'; m.fillText(['🍭', '🥨', '🍎', '🥞'][o.k % 4], px + 24, py + 30); break; }
+      case 'flagLGBT': f(m, px + 2, py, 1, 32, '#5a3a22'); ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'].forEach((c, k) => f(m, px + 3, py + 1 + k * 2, 12, 2, c)); break;
+      case 'billboard': f(m, px + 4, py + 40, 3, 24, '#3c3c4a'); f(m, px + 88, py + 40, 3, 24, '#3c3c4a'); f(m, px, py, 96, 44, '#111'); f(m, px + 2, py + 2, 92, 40, '#1b1b1b');
+        f(m, px + 4, py + 4, 30, 36, '#2b2b2b'); disc(m, px + 19, py + 16, 7, '#9ae64a'); f(m, px + 12, py + 16, 14, 20, '#1b1b1b'); f(m, px + 11, py + 9, 4, 22, '#9ae64a'); f(m, px + 23, py + 9, 4, 22, '#111'); disc(m, px + 19, py + 18, 4, '#f2d2b5'); f(m, px + 16, py + 17, 2, 1, '#222'); f(m, px + 21, py + 17, 2, 1, '#222');
+        m.font = 'bold 9px monospace'; m.fillStyle = '#9ae64a'; m.textAlign = 'left'; m.fillText('BILLIE', px + 40, py + 16); m.fillText('EILISH', px + 40, py + 27); m.font = '6px monospace'; m.fillStyle = '#fff'; m.fillText('LIVE · RATVILLE', px + 38, py + 37); break;
       case 'pond': for (let k = 0; k < o.w * o.h; k++) {} f(m, px, py, o.w * T, 1, '#7fb6d6'); f(m, px, py + o.h * T - 1, o.w * T, 1, '#7fb6d6'); break;
       case 'sign': f(m, px + 7, py + 8, 2, 8, '#6b4226'); f(m, px + 1, py + 2, 14, 8, '#5a3a22'); f(m, px + 2, py + 3, 12, 6, '#c99a5e'); f(m, px + 4, py + 5, 8, 1, '#5a3a22'); f(m, px + 4, py + 7, 5, 1, '#5a3a22'); break;
       case 'goal': f(m, px + 4, py, 8, 32, '#fff'); f(m, px + 6, py + 2, 4, 28, '#cfe3d0'); for (let k = 4; k < 30; k += 4) f(m, px + 6, py + k, 4, 1, '#fff'); break;
@@ -280,11 +366,11 @@
     for (let k = x0 + 6; k < x0 + W - 6; k += 8) f(c, k, y0 + roofH, 1, H - roofH - 3, shade(wall, -0.05));
     f(c, x0 + 6, y0 + H - 3, W - 12, 3, '#d8c8a8');
     // cheminée
-    f(c, x0 + W - 22, y0 + 4, 9, 14, outl); f(c, x0 + W - 21, y0 + 5, 7, 13, '#a0523a'); f(c, x0 + W - 23, y0 + 2, 11, 3, '#fff');
+    f(c, x0 + W - 22, y0 + 4, 9, 14, outl); f(c, x0 + W - 21, y0 + 5, 7, 13, '#a0523a'); f(c, x0 + W - 23, y0 + 2, 11, 3, OCEAN ? outl : '#fff');
     // toit
     for (let i = 0; i < roofH; i++) { const ins = Math.round((roofH - 1 - i) * 0.5); f(c, x0 + ins, y0 + i, W - 2 * ins, 1, outl);
-      f(c, x0 + ins + 1, y0 + i, W - 2 * ins - 2, 1, i < 4 ? '#ffffff' : (i % 6 === 0 ? dark : roof)); }
-    for (let k = 6; k < W - 6; k += 7) { const ins = Math.round((roofH - 5) * 0.5); if (k > ins + 1 && k < W - ins - 2) f(c, x0 + k, y0 + 4, 2, 1 + ((k * 7) % 3), '#fff'); }
+      f(c, x0 + ins + 1, y0 + i, W - 2 * ins - 2, 1, i < 4 && !OCEAN ? '#ffffff' : (i % 6 === 0 ? dark : roof)); }
+    for (let k = 6; k < W - 6; k += 7) { const ins = Math.round((roofH - 5) * 0.5); if (k > ins + 1 && k < W - ins - 2 && !OCEAN) f(c, x0 + k, y0 + 4, 2, 1 + ((k * 7) % 3), '#fff'); }
     f(c, x0, y0 + roofH - 2, W, 2, outl);
     // guirlande
     const gcols = ['#ff5a5a', '#ffd65a', '#5ad1ff', '#7cff7c'];
@@ -310,7 +396,45 @@
     if (h.n === 11) { pattern(c, HEART, x0 + 7, y0 + roofH + 22, { x: '#ec6fa8' }, 1); pattern(c, HEART, x0 + W - 14, y0 + roofH + 22, { x: '#ec6fa8' }, 1); }
     if (h.n === 17) { f(c, x0 + 14, y0 + 6, 3, roofH - 8, '#ffd65a'); f(c, x0 + W - 17 - 8, y0 + 18, 3, roofH - 20, '#ffd65a'); }
   }
-  drawGround(); objs.forEach(drawObj); houses.forEach(h => drawHouse(m, h));
+  function drawBldg(c, b) {
+    const x0 = b.x * T, y0 = b.y * T, W = b.w * T, H = b.h * T, outl = '#1a1222';
+    if (b.id === 'concert') {
+      f(c, x0, y0 + 10, W, H - 10, outl); f(c, x0 + 2, y0 + 12, W - 4, H - 14, '#3a2550'); for (let k = x0 + 6; k < x0 + W - 6; k += 10) f(c, k, y0 + 40, 2, H - 44, '#2c1c3e');
+      f(c, x0 - 4, y0, W + 8, 14, outl); f(c, x0 - 2, y0 + 2, W + 4, 10, OCEAN ? '#3aa9c9' : '#e8eef5');
+      f(c, x0 + 14, y0 + 14, W - 28, 26, outl); f(c, x0 + 16, y0 + 16, W - 32, 22, '#111');
+      c.font = 'bold 8px monospace'; c.textAlign = 'center'; c.fillStyle = '#ffd65a'; c.fillText('CONCERT', x0 + W / 2, y0 + 25); c.fillStyle = '#9ae64a'; c.fillText('BILLIE EILISH', x0 + W / 2, y0 + 35);
+      const dx = x0 + W / 2 - 16, dy = y0 + H - 34; f(c, dx - 2, dy - 2, 36, 36, outl); f(c, dx, dy, 15, 32, '#6fb8d8'); f(c, dx + 17, dy, 15, 32, '#6fb8d8'); f(c, dx + 3, dy + 3, 3, 26, '#bfe6f5'); f(c, dx + 20, dy + 3, 3, 26, '#bfe6f5');
+      [[x0 + 10, y0 + 50], [x0 + W - 36, y0 + 50]].forEach(([px, py]) => { f(c, px - 1, py - 1, 28, 38, outl); f(c, px, py, 26, 36, '#111'); disc(c, px + 13, py + 13, 7, '#9ae64a'); disc(c, px + 13, py + 14, 4, '#f2d2b5'); f(c, px + 4, py + 26, 18, 2, '#e0435a'); f(c, px + 4, py + 30, 12, 2, '#fff'); });
+      b.lights = []; for (let k = x0 + 18; k < x0 + W - 16; k += 6) { b.lights.push([k, y0 + 15]); b.lights.push([k, y0 + 38]); }
+    } else if (b.id === 'cinema') {
+      f(c, x0, y0 + 8, W, H - 8, outl); f(c, x0 + 2, y0 + 10, W - 4, H - 12, '#8a1f2a'); for (let k = x0 + 8; k < x0 + W - 6; k += 12) f(c, k, y0 + 48, 3, H - 52, '#a8323e');
+      f(c, x0 - 3, y0, W + 6, 12, outl); f(c, x0 - 1, y0 + 2, W + 2, 8, OCEAN ? '#3aa9c9' : '#e8eef5');
+      f(c, x0 + 30, y0 + 12, W - 60, 16, '#111'); c.font = 'bold 9px monospace'; c.textAlign = 'center'; c.fillStyle = '#ffd65a'; c.fillText('CINÉMA', x0 + W / 2, y0 + 24);
+      const poster = (px, py, a, bcol, t1, t2) => { f(c, px - 2, py - 2, 32, 46, '#d8b04a'); f(c, px, py, 28, 42, bcol); a(px, py); c.font = 'bold 5px monospace'; c.fillStyle = '#fff'; c.fillText(t1, px + 14, py + 34); if (t2) c.fillText(t2, px + 14, py + 40); };
+      poster(x0 + 8, y0 + 34, (px, py) => { disc(c, px + 14, py + 14, 7, '#e8e8f0'); f(c, px + 8, py + 18, 12, 10, '#e8e8f0'); f(c, px + 11, py + 12, 2, 2, '#222'); f(c, px + 16, py + 12, 2, 2, '#222'); }, '#1c2a4a', 'FEMME DE', 'MÉNAGE');
+      poster(x0 + W - 36, y0 + 34, (px, py) => { f(c, px, py, 9, 42, '#0f1a12'); for (let k = 0; k < 42; k += 3) f(c, px + 8 + (k % 6 ? 1 : 0), py + k, 2, 3, '#fff'); disc(c, px + 19, py + 14, 7, '#c98a6a'); f(c, px + 15, py + 12, 3, 2, '#222'); f(c, px + 21, py + 12, 3, 2, '#222'); f(c, px + 16, py + 18, 6, 1, '#fff'); }, '#151515', "L'HOTISTE", '');
+      const dx = x0 + W / 2 - 14, dy = y0 + H - 30; f(c, dx - 2, dy - 2, 32, 32, outl); f(c, dx, dy, 13, 30, '#3a0a10'); f(c, dx + 15, dy, 13, 30, '#3a0a10'); f(c, dx + 10, dy + 14, 2, 4, '#ffd65a'); f(c, dx + 16, dy + 14, 2, 4, '#ffd65a');
+      b.lights = []; for (let k = x0 + 30; k < x0 + W - 28; k += 5) { b.lights.push([k, y0 + 11]); b.lights.push([k, y0 + 28]); }
+    } else if (b.id === 'cheval' || b.id === 'carabine') {
+      const cheval = b.id === 'cheval', aw = cheval ? '#2f9a4e' : '#e0435a';
+      f(c, x0, y0 + 10, W, H - 10, outl); f(c, x0 + 2, y0 + 12, W - 4, H - 14, '#f6ead0');
+      for (let k = 0; k < W; k += 8) f(c, x0 + k, y0, 8, 12, (k / 8) % 2 ? '#fff' : aw); f(c, x0, y0 + 11, W, 2, outl);
+      f(c, x0 + 6, y0 + 16, W - 12, 18, cheval ? '#3f8f4a' : '#2a1a3a');
+      if (cheval) for (let k = 0; k < 4; k++) { const hx = x0 + 10 + ((k * 13) % (W - 30)); f(c, hx, y0 + 18 + k * 4, 6, 3, ['#8a5a32', '#fff', '#222', '#c99a6a'][k]); f(c, hx + 5, y0 + 17 + k * 4, 2, 2, ['#8a5a32', '#fff', '#222', '#c99a6a'][k]); }
+      else for (let k = 0; k < 5; k++) { disc(c, x0 + 14 + k * 12, y0 + 25, 4, '#fff'); disc(c, x0 + 14 + k * 12, y0 + 25, 2, '#e0435a'); }
+      f(c, x0 + 4, y0 + 36, W - 8, 8, '#a0683a'); c.font = 'bold 6px monospace'; c.textAlign = 'center'; c.fillStyle = '#4a3328'; c.fillText(cheval ? 'COURSE DE CHEVAUX' : 'CARABINE', x0 + W / 2, y0 + 42);
+      b.lights = [[x0 + 2, y0 + 14], [x0 + W - 4, y0 + 14]];
+    } else {
+      f(c, x0, y0 + 6, W, H - 6, outl); f(c, x0 + 2, y0 + 8, W - 4, H - 10, '#15101c'); for (let k = y0 + 14; k < y0 + H - 4; k += 8) f(c, x0 + 2, k, W - 4, 1, '#221a2c');
+      f(c, x0 - 2, y0, W + 4, 8, outl); f(c, x0, y0 + 2, W, 4, OCEAN ? '#3aa9c9' : '#e8eef5');
+      f(c, x0 + 16, y0 + 14, W - 32, 26, '#0b0710'); c.font = 'bold 10px monospace'; c.textAlign = 'center'; c.fillStyle = '#ff4fa3'; c.fillText('LE 22H36', x0 + W / 2, y0 + 26); c.font = 'bold 7px monospace'; c.fillStyle = '#5ad1ff'; c.fillText('· CLUB ·', x0 + W / 2, y0 + 36);
+      const dx = x0 + W / 2 - 12, dy = y0 + H - 30; f(c, dx - 2, dy - 2, 28, 32, '#ff4fa3'); f(c, dx, dy, 24, 30, '#2a0f24'); f(c, dx + 11, dy, 2, 30, '#ff4fa3');
+      [dx - 14, dx + 34].forEach(px => { f(c, px, y0 + H - 12, 3, 12, '#d8b04a'); disc(c, px + 1, y0 + H - 13, 2, '#ffd65a'); }); f(c, dx - 12, y0 + H - 9, 10, 2, '#c0392b'); f(c, dx + 26, y0 + H - 9, 10, 2, '#c0392b');
+      b.lights = [[x0 + 14, y0 + 12], [x0 + W - 16, y0 + 12], [x0 + 14, y0 + 40], [x0 + W - 16, y0 + 40]];
+    }
+  }
+  function bakeMap() { m.clearRect(0, 0, mapCv.width, mapCv.height); const sd = seed; seed = 4242; drawGround(); objs.forEach(drawObj); houses.forEach(h => drawHouse(m, h)); BLDG.forEach(b => drawBldg(m, b)); seed = sd; }
+  bakeMap();
   // fleurs du 26 février
   const FLOWERS = [];
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (!solid[I(x, y)] && (ground[I(x, y)] === 0 || ground[I(x, y)] === 3) && rnd() < 0.7) for (let q = 0; q < 2; q++)
@@ -341,6 +465,7 @@
       if (dir === 'up') f(c, x + 5 * s, y + 8 * s, 2 * s, 5 * s, pal.h);
       if (dir === 'right' || dir === 'left') { const bx = flip ? 9 : 1; f(c, x + bx * s, y + 8 * s, 2 * s, 5 * s, pal.h); }
     }
+    if (persoId === 'boucles') { const hc = pal.h, dk = shade(pal.h, -0.25); [[1, 1], [10, 1], [0, 3], [11, 3], [0, 5], [11, 5], [1, 7], [10, 7], [3, -1], [6, -1], [9, -1]].forEach(([cx, cy], k) => { if ((dir === 'right' || dir === 'left') && cx > 9) return; f(c, x + cx * s, y + cy * s, 2 * s, 2 * s, k % 2 ? dk : hc); }); }
     if (persoId === 'sirene' && (dir === 'down' || dir === 'up')) { f(c, x + 3 * s, y + 12 * s, 6 * s, s, '#5ad1c0'); }
     if (pal === PALS.mex) { f(c, x - 3 * s, y + 1 * s, 18 * s, 2 * s, '#c99a3a'); f(c, x + 2 * s, y - 2 * s, 8 * s, 3 * s, '#e8c060'); }
     if (pal === PALS.ita) { f(c, x + 2 * s, y - 4 * s, 8 * s, 5 * s, '#fff'); f(c, x + 1 * s, y - 6 * s, 10 * s, 3 * s, '#fff'); }
@@ -350,8 +475,10 @@
     cat: ['o...o.......', 'oo.oo.......', 'ooooo......o', 'okoko......o', 'ooooooooooo.', '.oooooooooo.', '.o.o....o.o.'],
     dog: ['dd..........', 'dddd........', 'dkdlll......', 'ddlllllllldd', '.dllllllllld', '..llllllll..', '..l.l..l.l..'],
     teddy: ['..xx.....xx..', '.xhhxxxxxhhx.', '.hhhhhhhhhhh.', '.hkhhhhhhhkh.', 'xhhhhhhhhhhhx', 'xhhnhhhhhnhhx', '.hhhhhhhhhhh.', '..xxhhhhhxx..', '.chhhhhhhhhc.', '.chhhhhhhhhc.', 'cchhhhhhhhhcc', 'ccc.......ccc'],
+    shark: ['....bb.......', '..bbbbbb.....', '.bbbbbbbb....', 'bwwwwwwwwb...', 'bwoooooowbbb.', 'bwoeoeoowbb..', 'bwwwnnwwwb...', '.wwwwwwww....', 'oowwwwwwoo...', 'oowwwwwwoo...', '.ww....ww....'],
     raccoon: ['.g...g......', 'ggggggg.....', 'wbwgbwgg....', 'gggggggggbgb', '.ggggggggbgb', '..g.g..g.g..'],
   };
+  const SHPAL = { b: '#3aa0e0', w: '#ffffff', o: '#f0a040', e: '#2f8a8a', n: '#c25a5a' };
   const APAL = { h: '#a3a3ad', x: '#83838f', c: '#efe6cf', n: '#5a5a66', g: '#9a9aa8', p: '#f2a6c4', k: '#222', o: '#f0a040', d: '#8a5a32', l: '#c99a6a', b: '#2a2a32', w: '#fff' };
   const CATPALS = [{ o: '#f0a040', k: '#222' }, { o: '#555560', k: '#ffd65a' }];
 
@@ -399,7 +526,9 @@
   const modalOpen = () => !$('#modal').classList.contains('hidden');
   const bookOpen = () => !$('#book').classList.contains('hidden');
   const titleOpen = () => !$('#title').classList.contains('hidden');
-  const uiBusy = () => !!dlg || modalOpen() || bookOpen() || titleOpen() || !$('#lightbox').classList.contains('hidden');
+  const sceneOpen = () => !!$('#scene') && !$('#scene').classList.contains('hidden');
+  const uiBusy = () => !!dlg || modalOpen() || bookOpen() || titleOpen() || sceneOpen() || finEnCours || !$('#lightbox').classList.contains('hidden');
+  let finEnCours = false;
   function openModal(html) { $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); }
   function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; }
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
@@ -423,6 +552,15 @@
     ['ratou', '🐀', 'Pot de colle', 'Parler 11 fois à Ratounet'],
     ['emote', '💗', 'Love bombing', 'Envoyer 11 cœurs'],
     ['collection', '🎆', 'Un an', 'Ouvrir les 26 maisons'],
+    ['details', '🔎', 'Les détails', 'Trouver les 11 🎆 cachés dans le village'],
+    ['prof', '🎓', '5 de GPA', 'Faire 5/5 au quiz du prof de SY02'],
+    ['concert', '🎤', 'Fan de Billie', 'Aller au concert'],
+    ['danse', '💃', 'Reine de la piste', 'Danser au 22h36'],
+    ['blindtest', '🎧', 'Oreille d\'or', 'Gagner le blind test'],
+    ['fin', '💋', 'Pour toujours', 'Voir la fin de l\'histoire'],
+    ['sharkai', '🦈', 'Reine de la fête', 'Gagner la grosse peluche à la fête foraine'],
+    ['cartes', '🃏', 'Attrapez-les toutes', 'Trouver les 6 cartes Pokémon'],
+    ['cinephile', '🎬', 'Cinéphile', 'Voir la bande-annonce de L\'HOTISTE en entier'],
   ];
   function ach(id) {
     if (save.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
@@ -492,7 +630,7 @@
   function openBook(n) {
     if (viaCoffre(n, () => openBook(n))) return;
     const cs = caseOf(n);
-    book = { n, i: 0 };
+    book = { n, i: 0, max: 0 };
     $('#book-title').innerHTML = `Maison ${n} · ${esc(cs.titre)}<small>${esc(dateLabel(n))}</small>`;
     $('#book').classList.remove('hidden');
     if (n === 26) { startFx('grandfeux'); fxCv.style.zIndex = 5; clearTimeout(fxFront); fxFront = setTimeout(() => fxCv.style.zIndex = '', 9000); } else if (cs.feux || cs.special) startFx(cs.feux ? 'feux' : 'coeurs'); else stopFx();
@@ -501,6 +639,8 @@
   const gameKey = (n, i) => n + '-' + i;
   function pageLocked(n, i) { const pages = caseOf(n).pages; for (let k = 0; k < i; k++) if (pages[k].type === 'jeu' && !save.jeux[gameKey(n, k)] && !(DEV.on && DEV.skipRiddles)) return true; return false; }
   function closeBook() {
+    const fin26 = book && book.n === 26 && caseOf(26).fin && !save.fin && book.max >= caseOf(26).pages.length - 1;
+    if (fin26) setTimeout(() => runFin(), 500);
     if (curGame) { curGame.destroy(); curGame = null; }
     document.querySelectorAll('#book-page audio, #book-page video').forEach(a => a.pause());
     $('#book').classList.add('hidden'); $('#book-page').innerHTML = ''; stopFx(); setBgm(true); book = null;
@@ -509,6 +649,7 @@
   $('#book-prev').onclick = () => { if (book && book.i > 0) { book.i--; renderPage(); } };
   $('#book-next').onclick = () => { if (book && book.i < caseOf(book.n).pages.length - 1 && !pageLocked(book.n, book.i + 1)) { book.i++; renderPage(); } else if (book && pageLocked(book.n, book.i + 1)) { sfx('error'); toast('🔒 Gagne le jeu pour débloquer la suite !'); } };
   function renderPage() {
+    if (book) book.max = Math.max(book.max || 0, book.i);
     if (curGame) { curGame.destroy(); curGame = null; }
     document.querySelectorAll('#book-page audio, #book-page video').forEach(a => a.pause());
     setBgm(true);
@@ -600,6 +741,13 @@
         if (off === nb) { sfx('success'); el.querySelector('#cake-msg').textContent = '🎉 JOYEUX ANNIVERSAIRE ' + C.prenom.toUpperCase() + ' 🎆'; startFx('feux'); } });
     },
   };
+  RENDER.carte = (el, pg) => {
+      if (pg.titre) el.insertAdjacentHTML('beforeend', `<div class="ptitle">${esc(pg.titre)}</div>`);
+      const w = document.createElement('div'); w.className = 'carte-page'; el.appendChild(w);
+      const im = new Image(); im.className = 'carte-img'; im.alt = ''; im.src = pg.src; im.onerror = () => { w.innerHTML = '<div class="ph-missing">🃏 carte JeTeMange</div>'; }; w.appendChild(im);
+      if (pg.texte) w.insertAdjacentHTML('beforeend', `<div class="cap">${esc(pg.texte)}</div>`);
+      if (pg.id && !save.cartes[pg.id]) { save.cartes[pg.id] = Date.now(); persist(); sfx('success'); setTimeout(() => toast(`🃏 Carte « ${(C.cartes || []).find(c => c.id === pg.id)?.nom || pg.id} » ajoutée à ta collection ! (${Object.keys(save.cartes).length}/${(C.cartes || []).length})`, 5000), 400); checkCartes(); }
+  };
   RENDER.generique = (el) => {
     const nb = Object.keys(save.opened).length, jx = Object.keys(save.jeux).length, bn = Object.keys(save.bons).length;
     const roles = [['Réalisation, scénario, code', C.auteur], ['Héroïne', C.prenom + ' (' + (C.surnom || '') + ')'], ['Doudou officiel', 'Georgie l\'hippopotame'], ['Maire de Ratville', 'Ratounet'], ['Gardien de but', 'Désiré (le chien)'],
@@ -662,11 +810,18 @@
     openModal(`<h2>🎒 Ton sac</h2><div>Lettres trouvées :</div><div class="sac-letters">${save.sac.length ? save.sac.map(s => `<div class="sac-letter" title="maison ${s.n}">${esc(s.l)}</div>`).join('') : '<span style="font-family:system-ui;font-size:14px">Rien pour l\'instant… cherche bien 👀</span>'}</div>
       <div>Fruits cueillis : 🍎 ${save.fruits.pomme || 0} · litchis ${save.fruits.litchi || 0} · 🥭 ${save.fruits.mangue || 0}</div><div style="margin-top:8px">Bons utilisés : ${bonsU}</div><div style="margin-top:8px">Jeux gagnés : ${Object.keys(save.jeux).length}</div><h2 style="margin-top:22px">🏆 Succès ${Object.keys(save.ach).length}/${ACH.length}</h2><div class="achs">${ACH.map(([id, e, nom, d]) => save.ach[id] ? `<div class="ach on"><span>${e}</span><b>${esc(nom)}</b><small>${esc(d)}</small></div>` : `<div class="ach"><span>❔</span><b>???</b><small>${esc(d)}</small></div>`).join('')}</div><div class="row" style="margin-top:20px"><button class="pbtn" id="sac-x">Fermer</button></div>`);
     $('#sac-x').onclick = closeModal;
+    if (C.cartes) { const box = document.createElement('div'); box.innerHTML = `<h2 style="margin-top:22px">🃏 Cartes ${Object.keys(save.cartes).length}/${C.cartes.length}</h2><div class="cartes-grid"></div>`;
+      const g = box.querySelector('.cartes-grid');
+      C.cartes.forEach(c => { const d = document.createElement('button'); d.className = 'carte-mini' + (save.cartes[c.id] ? ' ok' : '');
+        if (save.cartes[c.id]) { d.innerHTML = `<div class="cm-img"></div><div>${esc(c.nom)}</div>`; carteSrc(c).then(u => { const im = new Image(); im.src = u; d.querySelector('.cm-img').appendChild(im); }, () => { d.querySelector('.cm-img').textContent = '🃏'; }); d.onclick = () => montrerCarte(c); }
+        else { d.innerHTML = `<div class="cm-img dos">?</div><div class="cm-ou">${esc(c.ou || '')}</div>`; }
+        g.appendChild(d); });
+      if (save.sharkai) box.insertAdjacentHTML('beforeend', `<div style="margin-top:14px">🦈 Sharkai, ta peluche de la fête foraine, te suit partout.</div>`);
+      $('#sac-x').parentNode.before(box); }
   }
   $('#b-album').onclick = () => { initAudio(); if (!uiBusy()) openAlbum(); };
   $('#b-sac').onclick = () => { initAudio(); if (!uiBusy()) openSac(); };
-  const updSon = () => { $('#b-son').textContent = save.son ? '🔊' : '🔇'; if (master) master.gain.value = save.son ? 1 : 0; };
-  $('#b-son').onclick = () => { initAudio(); save.son = !save.son; persist(); updSon(); }; updSon();
+  $('#b-set').onclick = () => { initAudio(); openSettings(); };
 
   /* ================= INTERACTION ================= */
   function facing() { const [dx, dy] = DIRS[P.dir]; return { x: P.x + dx, y: P.y + dy }; }
@@ -675,6 +830,8 @@
     const n = owner[I(x, y)]; if (n) { openHouse(n); return; }
     const th = things[I(x, y)]; if (th && th.type === 'sign') { sfx('blip'); say(th.s.txt()); return; }
     if (th && th.type === 'fruit') { pickFruit(th.fr); return; }
+    if (th && th.b) { entrerBldg(th.b.id); return; }
+    if (th && th.type === 'bouffe') { standBouffe(th.k); return; }
     if (th && th.type === 'yurt') { sfx('success'); ach('oulan'); say(['⛺ Une yourte… en plein Ratville ?!', 'Sur la porte, un petit mot : « Oulan bator mon bébé, Oulan bator. »', 'À l\'intérieur il y a un ticket : BON POUR UN VOYAGE EN MONGOLIE (un jour, promis). Et un Candy up. Avec un C.', 'Tu as trouvé le coin le plus secret de Ratville 🐀✨']); return; }
     const np = npcAt(x, y); if (np) { talk(np); return; }
   }
@@ -717,12 +874,19 @@
       else { save.georgieHome = true; persist(); np.follow = false; np.x = 8; np.y = 3; np.px = 8 * T; np.py = 3 * T; np.moving = false; say(['Georgie : Je rentre. Je vais chauffer le lit. 🧸']); }
       return;
     }
+    if (np.sp && C.speciaux && C.speciaux[np.sp]) { const S = C.speciaux[np.sp];
+      if (np.sp === 'elena') say([fill(pickNoRepeat('sp-elena-c', S.crie)), fill(pickNoRepeat('sp-elena', S.lignes))]);
+      else say(pickNoRepeat('sp-' + np.sp, S.lignes).map(fill));
+      bubbles.push({ who: np, e: { juliette: '😏', manok: '💪', emma: '🥺', elena: '💗' }[np.sp] || '💗', t: 90 }); return; }
+    if (np.sharkai) { const pe = (C.fete && C.fete.peluche) || {}; say([pickNoRepeat('sharkai', pe.lignes || ['🦈'])]); bubbles.push({ who: np, e: '🦈', t: 90 }); return; }
+    if (np.fin) { say([fill(pickNoRepeat('fin', np.finLignes || ['💗']))]); bubbles.push({ who: np, e: '💗', t: 90 }); bubbles.push({ who: P, e: '💗', t: 90 }); return; }
+    if (np.name === 'Le prof de SY02' && C.quizVillage) { say([`${np.name} : ` + fill(pickNoRepeat('refus', C.refus || ['…'])), `${np.name} : Bon. Petite interro surprise ? 5 questions. Je veux du 5 de GPA, faillotte.`], () => quizVillage()); return; }
     const lines = [`${np.name} : ` + fill(pickNoRepeat('refus', C.refus || ['…']))];
     // deuxième phrase : indice du jour, réplique perso, ou référence
     const tn = todayN(), cs = caseOf(tn), r = Math.random();
     if (cs.enigme && isUnlocked(tn) && !save.solved[tn] && r < 0.35) lines.push(`Psst… pour la maison ${tn} : ${cs.enigme.indice}`);
     else if (tn >= 1 && tn <= NCASES && !save.opened[tn] && r < 0.5) lines.push(`Psst… la maison ${tn} d'aujourd'hui, elle est ${whereIs(tn)}.`);
-    else if (np.lines && C.pnj && C.pnj[np.lines] && r < 0.7) lines.push(fill(pickNoRepeat(np.lines, C.pnj[np.lines])));
+    else if (np.lines && C.pnj && C.pnj[np.lines] && (r < 0.7 || np.lines === 'nesrine')) lines.push(fill(pickNoRepeat(np.lines, C.pnj[np.lines])));
     else lines.push(fill(pickNoRepeat('refs', C.references || [])));
     say(lines);
   }
@@ -754,7 +918,7 @@
     initAudio();
     if (titleOpen()) return;
     if (dlg && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) { e.preventDefault(); advanceDlg(); return; }
-    if (e.code === 'Escape') { if (!$('#lightbox').classList.contains('hidden')) $('#lightbox').classList.add('hidden'); else if (bookOpen()) closeBook(); else if (modalOpen()) closeModal(); return; }
+    if (e.code === 'Escape') { if (!$('#lightbox').classList.contains('hidden')) $('#lightbox').classList.add('hidden'); else if (modalOpen()) closeModal(); else if (bookOpen()) closeBook(); else if (sceneOpen()) closeScene(); return; }
     if (bookOpen() && !curGame) { if (e.code === 'ArrowRight') $('#book-next').click(); if (e.code === 'ArrowLeft') $('#book-prev').click(); return; }
     if (uiBusy()) return;
     if (KMAP[e.code]) { keys[KMAP[e.code]] = true; P.path = []; P.after = null; e.preventDefault(); }
@@ -776,6 +940,7 @@
     const n = owner[I(tx, ty)];
     if (n) { goToHouse(n); return; }
     const np = npcAt(tx, ty), th = things[I(tx, ty)];
+    if (th && th.b) { walkTo(th.b.front.x, th.b.front.y, () => { P.dir = 'up'; entrerBldg(th.b.id); }); return; }
     if (np || th) {
       const adj = Object.entries(DIRS).map(([d, [dx, dy]]) => ({ x: tx - dx, y: ty - dy, d })).filter(a => walkable(a.x, a.y) || (a.x === P.x && a.y === P.y));
       let best = null, bl = 1e9; for (const a of adj) { const p = bfs(P.x, P.y, a.x, a.y); if (p && p.length < bl) { bl = p.length; best = a; } }
@@ -808,19 +973,21 @@
       else if (P.path.length) { const nx = P.path[0]; if (walkable(nx.x, nx.y)) { P.path.shift(); P.dir = nx.x > P.x ? 'right' : nx.x < P.x ? 'left' : nx.y > P.y ? 'down' : 'up'; target = nx; } else { P.path = []; P.after = null; } }
       else if (P.after) { const a = P.after; P.after = null; a(); }
       if (target) { P.moving = true; P.tx = target.x; P.ty = target.y;
-        const g = npcs.find(n => n.follow); if (g) { if (Math.abs(g.x - P.x) + Math.abs(g.y - P.y) > 1 && !g.moving) { g.x = P.x; g.y = P.y; g.px = P.x * T; g.py = P.y * T; } else { g.tx = P.x; g.ty = P.y; g.moving = true; g.dir = P.dir; g.flip = P.dir === 'right'; } } }
+        let lx = P.x, ly = P.y; for (const g of npcs.filter(n => n.follow).sort((a, b) => (a.fo || 1) - (b.fo || 1))) { const ox = g.x, oy = g.y; if (Math.abs(g.x - lx) + Math.abs(g.y - ly) > 1 && !g.moving) { g.x = lx; g.y = ly; g.px = lx * T; g.py = ly * T; } else { g.tx = lx; g.ty = ly; g.moving = true; g.dir = P.dir; g.flip = P.dir === 'right'; } lx = ox; ly = oy; } }
     }
     if (P.moving) {
       const gx = P.tx * T, gy = P.ty * T, st = speed * dt / 16;
       P.px += Math.sign(gx - P.px) * Math.min(Math.abs(gx - P.px), st);
       P.py += Math.sign(gy - P.py) * Math.min(Math.abs(gy - P.py), st);
-      if (P.px === gx && P.py === gy) { P.moving = false; P.x = P.tx; P.y = P.ty; P.frame++; }
+      if (P.px === gx && P.py === gy) { P.moving = false; P.x = P.tx; P.y = P.ty; P.frame++; checkFeu(); }
     }
     // PNJ qui se baladent
     for (const n of npcs) {
-      if (n.moving) { const gx = n.tx * T, gy = n.ty * T, st = (n.follow ? speed : 0.04 * T) * dt / 16;
+      if (n.moving) { const gx = n.tx * T, gy = n.ty * T, st = (n.follow ? speed : n.chase || n.fast ? speed * 0.75 : 0.04 * T) * dt / 16;
         n.px += Math.sign(gx - n.px) * Math.min(Math.abs(gx - n.px), st); n.py += Math.sign(gy - n.py) * Math.min(Math.abs(gy - n.py), st);
         if (n.px === gx && n.py === gy) { n.moving = false; n.x = n.tx; n.y = n.ty; } continue; }
+      if (n.npath && n.npath.length && !dlg) { const nx = n.npath[0]; if (!solid[I(nx.x, nx.y)] && !(nx.x === P.x && nx.y === P.y) && !(P.moving && nx.x === P.tx && nx.y === P.ty)) { n.npath.shift(); n.dir = nx.x > n.x ? 'right' : nx.x < n.x ? 'left' : nx.y > n.y ? 'down' : 'up'; n.flip = n.dir === 'right'; n.moving = true; n.tx = nx.x; n.ty = nx.y; } else n.npath = []; continue; }
+      if (n.chase || (n.npath && n.npath.length)) continue;
       if (n.wander === false || dlg) continue;
       n.wait -= dt / 16;
       if (n.wait <= 0) { n.wait = 60 + Math.random() * 220;
@@ -828,6 +995,7 @@
         n.dir = ds[0]; if (ds[0] === 'left') n.flip = false; if (ds[0] === 'right') n.flip = true;
         if (nx >= hx && ny >= hy && nx < hx + hw && ny < hy + hh && walkable(nx, ny) && !(nx === P.x && ny === P.y) && !(P.moving && nx === P.tx && ny === P.ty)) { n.moving = true; n.tx = nx; n.ty = ny; } }
     }
+    updElena(dt);
     // horloge
     const now = performance.now();
     if (now - lastSec > 1000) { lastSec = now; const p = paris();
@@ -837,6 +1005,7 @@
       updateHint();
       if (DEV.on) updDevClock();
       if (perso && !P.moving && (!save.pos || save.pos.x !== P.x || save.pos.y !== P.y)) { save.pos = { x: P.x, y: P.y }; persist(); }
+      if (save.fin && !finEnCours && !npcs.some(n => n.fin) && caseOf(26).fin) spawnMeissou(25, 52);
     }
     if (hearts2236 > 0) hearts2236 -= dt / 16;
   }
@@ -845,7 +1014,7 @@
     if (uiBusy() || P.moving) { el.classList.add('hidden'); return; }
     const { x, y } = facing(); let txt = '';
     if (inMap(x, y)) { const n = owner[I(x, y)]; if (n) txt = `Espace : ${isUnlocked(n) ? 'entrer dans la maison ' + n : 'frapper à la porte ' + n}`;
-      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : entrer dans la yourte ?!', sign: 'Espace : lire le panneau' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
+      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : entrer dans la yourte ?!', sign: 'Espace : lire le panneau', concert: 'Espace : entrer au concert 🎤', club: 'Espace : entrer au 22h36 🪩', cinema: 'Espace : entrer au cinéma 🎬', cheval: 'Espace : jouer à la course de chevaux 🏇', carabine: 'Espace : jouer à la carabine 🎯', bouffe: 'Espace : acheter un truc 🍭' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
     el.textContent = txt; el.classList.toggle('hidden', !txt);
   }
 
@@ -877,9 +1046,21 @@
       else if (fl.k === 1) { f(ctx, fl.x, fl.y, 3, 3, fl.c); f(ctx, fl.x + 1, fl.y + 1, 1, 1, '#fff'); }
       else { pattern(ctx, ['.x.x.', 'xxxxx', '.xxx.', '..x..'], fl.x - 1, fl.y - 1, { x: fl.c }, 1); }
     }
+    // 🎆 cachés
+    FEUX.forEach((fe, k) => { if (save.feux.includes(k)) return; const ph = (t / 300 + k) % 6; if (ph > 2.5 && !(DEV.on && DEV.voirFeux)) return; const cx = fe.x * T + 8, cy = fe.y * T + 8, col = ['#ff5a8a', '#ffd65a', '#5ad1ff', '#b98aff'][k % 4], r = DEV.on && DEV.voirFeux ? 4 : 1 + (ph % 2.5);
+      for (let a = 0; a < 8; a++) f(ctx, cx + Math.cos(a * 0.785) * r, cy + Math.sin(a * 0.785) * r, 1, 1, col); f(ctx, cx, cy, 1, 1, '#fff'); });
+    // grande roue + manège animés
+    { const rx = 83 * T, ry = 4 * T, R0 = 42, a0 = t / 3000; ctx.strokeStyle = '#8a8a9a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(rx, ry, R0, 0, 6.283); ctx.stroke();
+      for (let k = 0; k < 8; k++) { const a = a0 + k * 0.785, cx = rx + Math.cos(a) * R0, cy = ry + Math.sin(a) * R0; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(cx, cy); ctx.stroke(); f(ctx, cx - 5, cy, 10, 8, ['#e0435a', '#ffd65a', '#5ad1ff', '#7cff7c'][k % 4]); f(ctx, cx - 4, cy + 1, 8, 3, '#fff7d0'); }
+      disc(ctx, rx, ry, 4, '#d8b04a');
+      const mx = 92 * T, my = 2 * T; f(ctx, mx - 44, my + 8, 88, 10, '#ff7eb6'); for (let k = 0; k < 11; k++) f(ctx, mx - 44 + k * 8, my + 4, 8, 6, k % 2 ? '#fff' : '#e0435a'); f(ctx, mx - 3, my - 6, 6, 10, '#d8b04a');
+      for (let k = 0; k < 5; k++) { const a = t / 900 + k * 1.256, hx = mx + Math.cos(a) * 34, hy = my + 40 + Math.sin(a) * 6 + Math.sin(t / 200 + k) * 2; f(ctx, hx, my + 18, 1, hy - my - 18, '#d8b04a'); f(ctx, hx - 5, hy, 10, 5, ['#fff', '#8a5a32', '#f2a6c4', '#5ad1ff', '#ffd65a'][k]); f(ctx, hx + 3, hy - 3, 3, 3, ['#fff', '#8a5a32', '#f2a6c4', '#5ad1ff', '#ffd65a'][k]); } }
+    // néons du quartier de la nuit
+    BLDG.forEach(b => (b.lights || []).forEach(([lx, ly], k) => { if ((Math.floor(t / 200) + k) % 3) f(ctx, lx, ly, 2, 2, b.id === 'club' ? ['#ff4fa3', '#5ad1ff', '#b98aff'][k % 3] : '#ffe27a'); }));
     // entités triées par y
     const ents = npcs.map(n => ({ y: n.py, d: () => drawNpc(n) })).concat([{ y: P.py, d: drawPlayer }]).sort((a, b) => a.y - b.y);
     ents.forEach(e => e.d());
+    if (kissT > 0) { kissT--; const a = npcs.find(n => n.fin); if (a) { const kx = (P.px + a.px) / 2 + 8, ky = Math.min(P.py, a.py) - 10 - Math.sin(t / 200) * 2, sc = 2 + (Math.sin(t / 150) > 0 ? 1 : 0); pattern(ctx, HEART, kx - 3.5 * sc, ky - 3 * sc, { x: '#ff3d7f' }, sc); } }
     for (const b of bubbles) { b.t -= 1; const bx = b.who.px + 8, by = b.who.py - 6 - Math.min(6, (90 - b.t) / 3);
       f(ctx, bx - 7, by - 8, 14, 13, '#fff'); f(ctx, bx - 8, by - 7, 16, 11, '#fff'); f(ctx, bx - 1, by + 5, 3, 2, '#fff');
       ctx.font = '10px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.e, bx, by - 1); }
@@ -903,7 +1084,10 @@
       ctx.fillStyle = '#fffbe0'; ctx.fillRect(hx - scale, hy - scale, scale * 2, scale * 2); }
     stars = stars.filter(st => st.l < 50);
     ctx.fillStyle = fday ? '#ffb3cf' : '#fff';
-    for (const s of snow) { s.y += 0.0009 * s.s * 3; s.x += Math.sin(t / 1000 + s.d) * 0.0003; if (s.y > 1) { s.y = 0; s.x = Math.random(); }
+    if (OCEAN && !fday) { ctx.fillStyle = 'rgba(40,150,210,0.07)'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = Math.max(1, scale / 2);
+      for (const s of snow) { s.y -= 0.0007 * s.s * 3; if (s.y < 0) { s.y = 1; s.x = Math.random(); } const bx = ((s.x * cv.width + Math.sin(t / 600 + s.d) * 8) % cv.width + cv.width) % cv.width, by = s.y * cv.height, r = (1 + s.s * 2) * scale / 2;
+        ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.283); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(bx - r / 2, by - r / 2, Math.max(1, scale / 2), Math.max(1, scale / 2)); } }
+    else for (const s of snow) { s.y += 0.0009 * s.s * 3; s.x += Math.sin(t / 1000 + s.d) * 0.0003; if (s.y > 1) { s.y = 0; s.x = Math.random(); }
       const sz = Math.ceil(s.s * scale); ctx.fillRect(((s.x * cv.width) % cv.width + cv.width) % cv.width, s.y * cv.height, sz, sz); }
     if (rainT > 0) { rainT--; ctx.font = (8 * scale) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center';
       for (let k = 0; k < 34; k++) { const rx = ((k * 7919) % 997) / 997 * cv.width + Math.sin(t / 700 + k) * 20, ry = (((k * 104729) % 991) / 991 * (cv.height + 60) + t / 5 * (0.7 + (k % 5) * 0.15)) % (cv.height + 60) - 30;
@@ -919,8 +1103,10 @@
   }
   function drawNpc(n) {
     f(ctx, n.px + 3, n.py + 14, 10, 2, 'rgba(0,0,0,.15)');
-    if (n.kind === 'human') { drawChar(ctx, n.palObj || PALS[n.pal], n.dir, n.moving ? (Math.floor((n.px + n.py) / 8) % 2) : 0, n.px + 2, n.py - 1, 1); return; }
-    const pal = n.kind === 'cat' ? Object.assign({}, APAL, CATPALS[n.name.length % 2]) : APAL;
+    if (n.kind === 'human') { drawChar(ctx, n.palObj || PALS[n.pal], n.dir, n.moving ? (Math.floor((n.px + n.py) / 8) % 2) : 0, n.px + 2, n.py - 1, 1, n.curly ? 'boucles' : undefined);
+      if (n.ballon) { const bx = n.px + (n.dir === 'left' ? -2 : 12), by = n.py + 11 - Math.abs(Math.sin(performance.now() / 180)) * 4; disc(ctx, bx, by, 2, '#fff'); f(ctx, bx - 1, by - 1, 1, 1, '#222'); }
+      return; }
+    const pal = n.kind === 'cat' ? Object.assign({}, APAL, CATPALS[n.name.length % 2]) : n.kind === 'shark' ? SHPAL : APAL;
     const hop = n.moving ? Math.abs(Math.sin((n.px + n.py) / 3)) * 2 : 0;
     const rows = ANIM[n.kind];
     pattern(ctx, rows, n.px + 2, n.py + 16 - rows.length - 1 - hop, pal, 1, n.flip);
@@ -946,9 +1132,10 @@
     });
   }
   function choose(id) {
-    perso = id; initAudio(); sfx('success');
+    perso = id; initAudio(); sfx('success'); setTheme(id);
     if (save.pos && walkable(save.pos.x, save.pos.y)) { P.x = save.pos.x; P.y = save.pos.y; P.px = P.x * T; P.py = P.y * T; }
-    const gg = npcs.find(n => n.georgie); if (!save.georgieHome && gg) { ach('georgie'); gg.follow = true; gg.x = P.x; gg.y = P.y; gg.px = P.px; gg.py = P.py; }
+    const gg = npcs.find(n => n.georgie); if (gg) gg.fo = 1; if (!save.georgieHome && gg) { ach('georgie'); gg.follow = true; gg.x = P.x; gg.y = P.y; gg.px = P.px; gg.py = P.py; }
+    if (save.sharkai) spawnSharkai();
     $('#title').classList.add('hidden'); $('#hud').classList.remove('hidden');
     if (!save.intro) { save.intro = true; persist(); say(C.introRat.map(l => 'Ratounet : ' + l)); }
     else { const tn = todayN(); if (tn >= 1 && tn <= NCASES && !save.opened[tn]) toast(`✨ La maison ${tn} t'attend !`); }
@@ -989,7 +1176,7 @@
     for (const k of Object.keys(save.bons)) if (k.startsWith(n + '-')) delete save.bons[k];
     save.sac = save.sac.filter(x => x.n !== n); persist();
   }
-  const PG_ICON = { lettre: '✉️', photos: '📷', musique: '🎵', bon: '🎟️', quiz: '❓', jeu: '🎮', gateau: '🎂', video: '🎬', generique: '🎞️' };
+  const PG_ICON = { lettre: '✉️', photos: '📷', musique: '🎵', bon: '🎟️', quiz: '❓', jeu: '🎮', gateau: '🎂', video: '🎬', generique: '🎞️', carte: '🃏' };
   let devTab = 'temps';
   function buildDev() {
     const p = $('#devpanel');
@@ -1084,11 +1271,27 @@
         <div><button class="pbtn" id="dv-qr">Générer le QR code 💘</button></div><div id="dv-qrout" style="text-align:center"></div>
         <div style="margin-top:8px">Progression : 📖 ${Object.keys(save.opened).length}/26 · 🎮 ${Object.keys(save.jeux).length} · 🏆 ${Object.keys(save.ach || {}).length}/${ACH.length}</div>
         <div><button class="pbtn" id="dv-allach">Débloquer tous les succès</button><button class="pbtn" id="dv-allsac">Remplir le sac</button></div>
+        <div style="margin-top:8px">Scènes & surprises :</div>
+        <div><button class="pbtn" id="dv-concert">🎤 Concert</button><button class="pbtn" id="dv-club">🪩 Boîte</button><button class="pbtn" id="dv-fin">💋 La fin</button><button class="pbtn" id="dv-elena">💗 Elena</button><button class="pbtn" id="dv-feux">🎆 Voir les feux cachés</button><button class="pbtn" id="dv-quiz">🎓 Quiz SY02</button><button class="pbtn" id="dv-blind">🎧 Blind test</button><button class="pbtn" id="dv-theme">🌊/❄️ Thème</button><button class="pbtn" id="dv-cine">🎬 Ciné</button><button class="pbtn" id="dv-cheval">🏇 Cheval</button><button class="pbtn" id="dv-carab">🎯 Carabine</button><button class="pbtn" id="dv-shark">🦈 Sharkai</button><button class="pbtn" id="dv-cartes">🃏 Voir les cartes</button></div>
         <div style="margin-top:8px"><button class="pbtn" id="dv-reset">⚠️ Remettre à zéro toute la progression</button></div>`;
       $('#dv-check').onclick = checkContent;
       $('#dv-url').value = location.href.split('#')[0].replace(/[?&]dev\b[^&]*/, '');
       $('#dv-qr').onclick = makeQR;
       $('#dv-allach').onclick = () => { ACH.forEach(a => save.ach[a[0]] = save.ach[a[0]] || Date.now()); persist(); toast('🏆 Tous les succès'); buildDev(); };
+      const needPerso = () => { if (!perso) choose('glace'); };
+      $('#dv-concert').onclick = () => { needPerso(); openScene('concert'); };
+      $('#dv-club').onclick = () => { needPerso(); openScene('club'); };
+      $('#dv-fin').onclick = () => { needPerso(); if (viaCoffre(26, () => runFin(true))) return; if (!caseOf(26).fin) { toast('Pas de fin dans la maison 26'); return; } runFin(true); };
+      $('#dv-elena').onclick = () => { needPerso(); elenaT = 0; const el = npcs.find(n => n.sp === 'elena'); if (el) { el.x = Math.max(3, P.x - 5); el.y = P.y; el.px = el.x * T; el.py = el.y * T; el.npath = []; } toast('💗 Elena arrive…'); };
+      $('#dv-feux').onclick = () => { DEV.voirFeux = !DEV.voirFeux; toast(DEV.voirFeux ? '🎆 Feux cachés visibles : ' + FEUX.map(fe => fe.x + ',' + fe.y).join(' · ') : '🎆 Feux cachés re-cachés', 8000); };
+      $('#dv-quiz').onclick = () => { needPerso(); quizVillage(); };
+      $('#dv-blind').onclick = () => { needPerso(); blindTest(); };
+      $('#dv-cine').onclick = () => { needPerso(); openScene('cinema'); };
+      $('#dv-cheval').onclick = () => { needPerso(); jeuForain('cheval'); };
+      $('#dv-carab').onclick = () => { needPerso(); jeuForain('carabine'); };
+      $('#dv-shark').onclick = () => { needPerso(); save.fete.cheval = save.fete.carabine = 1; gagnerSharkai(); };
+      $('#dv-cartes').onclick = () => { needPerso(); const c = (C.cartes || [])[0]; let k = 0; const nxt = () => { const cc = C.cartes[k++]; if (!cc) return; montrerCarte(cc); const w = setInterval(() => { if (!modalOpen()) { clearInterval(w); nxt(); } }, 300); }; nxt(); };
+      $('#dv-theme').onclick = () => { needPerso(); perso = perso === 'sirene' ? 'glace' : 'sirene'; setTheme(perso); };
       $('#dv-allsac').onclick = () => { C.cases.filter(c => c.sac).forEach(c => { if (!save.sac.some(x => x.n === c.n)) save.sac.push({ n: c.n, l: c.sac }); }); persist(); toast('🎒 Sac rempli'); };
       $('#dv-reset').onclick = (e) => { if (e.target.dataset.sure) { try { localStorage.removeItem(SAVE_KEY); } catch (er) {} save = blank(); persist(); toast('Progression remise à zéro'); buildDev(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Sûr ? Clique encore'; } };
     }
@@ -1136,9 +1339,418 @@
     });
   }
 
+  /* ================= THÈME (neige / océan) ================= */
+  function setTheme(id) { const oc = id === 'sirene'; save.lastPerso = id; if (oc !== OCEAN) { OCEAN = oc; bakeMap(); } document.body.classList.toggle('ocean', OCEAN); }
+
+  /* ================= 🎆 CACHÉS (quête des détails) ================= */
+  const FEUX = (() => {
+    const out = [], nb = (C.feuxCaches && C.feuxCaches.nombre) || 11; let sd = 1136; const r = () => (sd = (sd * 48271) % 2147483647) / 2147483647;
+    let guard = 0;
+    while (out.length < nb && guard++ < 20000) {
+      const x = 2 + Math.floor(r() * (MW - 4)), y = 2 + Math.floor(r() * (MH - 5));
+      if (solid[I(x, y)] || ground[I(x, y)] === 2 || ground[I(x, y)] === 1 || owner[I(x, y)] || things[I(x, y)]) continue;
+      if (out.some(o => Math.abs(o.x - x) + Math.abs(o.y - y) < 12)) continue;
+      if (Math.abs(x - START.x) + Math.abs(y - START.y) < 6) continue;
+      out.push({ x, y });
+    }
+    return out;
+  })();
+  function checkFeu() {
+    const k = FEUX.findIndex(fe => fe.x === P.x && fe.y === P.y); if (k < 0 || save.feux.includes(k)) return;
+    save.feux.push(k); persist(); sfx('success'); bubbles.push({ who: P, e: '🎆', t: 90 });
+    const nb = FEUX.length;
+    if (save.feux.length >= nb) { ach('details'); say([`🎆 ${nb}/${nb} !`, String((C.feuxCaches && C.feuxCaches.message) || '').replace(/\{auteur\}/g, C.auteur)]); startGlobalFx('feux', 6000); }
+    else toast(`🎆 Un feu d'artifice caché ! (${save.feux.length}/${nb}) Les détails, toujours les détails…`, 3500);
+  }
+
+  /* ================= ELENA (elle te suit avec des cœurs) ================= */
+  let elenaT = 45000;
+  function updElena(dt) {
+    const el = npcs.find(n => n.sp === 'elena'); if (!el || !perso || !C.speciaux || !C.speciaux.elena) return;
+    const S = C.speciaux.elena, fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur), d = Math.abs(el.x - P.x) + Math.abs(el.y - P.y);
+    if (uiBusy()) return;
+    if (!el.chase) { elenaT -= dt; if (elenaT <= 0 && d < 16 && !(el.npath && el.npath.length)) { el.chase = true; el.chaseT = 0; el.npath = []; toast(fill(pickNoRepeat('sp-elena-c', S.crie)), 4000); bubbles.push({ who: el, e: '😍', t: 90 }); } return; }
+    el.chaseT += dt; if (Math.floor(el.chaseT / 700) !== Math.floor((el.chaseT - dt) / 700)) bubbles.push({ who: el, e: '💗', t: 60 });
+    const fini = () => { el.chase = false; elenaT = 100000 + Math.random() * 140000; const p = bfs(el.x, el.y, el.x0, el.y0); el.npath = p || []; if (!p) { el.x = el.x0; el.y = el.y0; el.px = el.x * T; el.py = el.y * T; } };
+    if (d <= 1 && !el.moving) {
+      const g = npcs.find(n => n.georgie); const gl = fill(pickNoRepeat('sp-elena-g', S.georgie));
+      if (g && g.follow) bubbles.push({ who: g, e: '😤', t: 120 });
+      say([fill(pickNoRepeat('sp-elena-c', S.crie)), g && g.follow ? gl : gl.replace('Georgie :', 'Georgie (qui a tout vu depuis la maison) :')], fini); return;
+    }
+    if (el.chaseT > 45000) { fini(); return; }
+    if (!el.moving) { const p = bfs(el.x, el.y, P.x, P.y); if (p && p.length > 1) { const nx = p[0]; if (!(nx.x === P.x && nx.y === P.y)) { el.dir = nx.x > el.x ? 'right' : nx.x < el.x ? 'left' : nx.y > el.y ? 'down' : 'up'; el.flip = el.dir === 'right'; el.moving = true; el.tx = nx.x; el.ty = nx.y; } } }
+  }
+
+  /* ================= FX PLEIN ÉCRAN (hors du livre) ================= */
+  const fxHome = fxCv.parentNode; let gfxT = 0;
+  function startGlobalFx(kind, ms) {
+    document.body.appendChild(fxCv); fxCv.classList.add('fx-global'); startFx(kind);
+    clearTimeout(gfxT); gfxT = setTimeout(stopGlobalFx, ms || 8000);
+  }
+  function stopGlobalFx() { stopFx(); fxCv.classList.remove('fx-global'); fxHome.insertBefore(fxCv, fxHome.firstChild); }
+
+  /* ================= LA FIN (maison 26) ================= */
+  let kissT = 0;
+  const MPAL = { h: '#f2d27a', b: '#e0b850', s: '#f6d2b5', e: '#2f9a4e', m: '#d77a8a', j: '#2a2a3a', w: '#ffffff', p: '#3a4a6a', k: '#222' };
+  function spawnMeissou(x, y) {
+    const fin = caseOf(26).fin || {}; let np = npcs.find(n => n.fin);
+    if (!np) { np = { kind: 'human', name: fin.perso || C.auteur, fin: true, curly: true, finLignes: fin.lignes, palObj: MPAL, home: [21, 52, 8, 1], wander: true, fast: true }; npcs.push(np); }
+    np.x = np.x0 = x; np.y = np.y0 = y; np.px = x * T; np.py = y * T; np.dir = 'left'; np.moving = false; np.wait = 200; np.npath = []; return np;
+  }
+  function runFin(force) {
+    const fin = caseOf(26).fin; if (!fin || finEnCours) return; if (save.fin && !force) return;
+    finEnCours = true; if (bookOpen()) closeBook(); closeModal(); if (sceneOpen()) closeScene();
+    const fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
+    P.path = []; P.after = null; P.moving = false; P.x = 23; P.y = 52; P.px = P.x * T; P.py = P.y * T; P.dir = 'right';
+    const g = npcs.find(n => n.follow); if (g) { g.x = 22; g.y = 52; g.px = g.x * T; g.py = g.y * T; g.moving = false; }
+    const np = spawnMeissou(31, 52); np.wander = false; np.npath = bfs(31, 52, 24, 52) || [];
+    finEnCours = false; // laisse les dialogues tourner
+    say(fin.arrivee.map(fill), () => {
+      finEnCours = true;
+      const wait = setInterval(() => {
+        if (np.moving || (np.npath && np.npath.length)) return; clearInterval(wait); finEnCours = false;
+        np.dir = 'left'; np.flip = false; P.dir = 'right';
+        say(fin.dialogue.map(fill), () => {
+          finEnCours = true; kissT = 700; sfx('success'); bubbles.push({ who: np, e: '💋', t: 160 }); bubbles.push({ who: P, e: '💗', t: 160 });
+          setTimeout(() => { startGlobalFx('grandfeux', 16000); hearts2236 = 700; for (let k = 0; k < 14; k++) setTimeout(() => stars.push({ x: Math.random() * cv.width * 0.8 + cv.width * 0.2, y: Math.random() * cv.height * 0.35, l: 0 }), k * 350); }, 900);
+          setTimeout(() => { finEnCours = false; save.fin = true; persist(); ach('fin'); np.wander = true; np.home = [21, 52, 8, 1]; say(fin.apres.map(fill)); }, 7000);
+        });
+      }, 200);
+    });
+  }
+
+  /* ================= RÉGLAGES ================= */
+  const coverHue = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+  function pochette(pi) {
+    const d = document.createElement('div'); d.className = 'cover';
+    const fake = () => { const h = coverHue(pi.titre); d.innerHTML = `<div class="cover-fake" style="background:linear-gradient(135deg,hsl(${h},70%,55%),hsl(${(h + 60) % 360},70%,30%))"><span>${pi.id === 'ratville' ? '🐀' : '🎵'}</span><b>${esc(pi.titre)}</b></div>`; };
+    fake();
+    if (pi.pochette) resolveSrc(pi.pochette).then((u) => { const im = new Image(); im.onload = () => { d.innerHTML = ''; d.appendChild(im); }; im.src = u; }, () => {});
+    return d;
+  }
+  function openSettings() {
+    const r = R();
+    openModal(`<h2>⚙️ Réglages</h2>
+      <div class="set-row"><span>🎵 Musique</span><input type="range" id="s-mus" min="0" max="100" value="${r.mus}"><span id="s-mus-v">${r.mus}</span></div>
+      <div class="set-row"><span>🔔 Effets</span><input type="range" id="s-fx" min="0" max="100" value="${r.fx}"><span id="s-fx-v">${r.fx}</span></div>
+      <h3>🎶 Bande-son du village</h3><div class="pistes" id="s-pistes"></div>
+      <h3>👑 Personnage</h3><div class="row" id="s-persos"></div>
+      <h3>🛠️ Développeur</h3><div class="row"><button class="pbtn" id="s-dev">${DEV.on ? 'Ouvrir / fermer le panneau dev' : 'Mode développeur (code)'}</button></div>
+      <div class="row" style="margin-top:12px"><button class="pbtn pink" id="s-ok">Fermer</button></div>`);
+    const mus = $('#s-mus'), fx = $('#s-fx');
+    mus.oninput = () => { r.mus = +mus.value; $('#s-mus-v').textContent = r.mus; applyVolumes(); persist(); };
+    fx.oninput = () => { r.fx = +fx.value; $('#s-fx-v').textContent = r.fx; applyVolumes(); persist(); };
+    fx.onchange = () => sfx('coin');
+    const box = $('#s-pistes');
+    (C.bandeSon || []).forEach(pi => {
+      const b = document.createElement('button'); b.className = 'piste' + (r.piste === pi.id ? ' on' : ''); b.appendChild(pochette(pi));
+      b.insertAdjacentHTML('beforeend', `<div class="pt">${esc(pi.titre)}</div><div class="pa">${esc(pi.artiste || '')}</div><div class="ps"></div>`);
+      const st = b.querySelector('.ps');
+      if (pi.src) { st.textContent = '…'; fichierDispo(pi.src).then(u => { if (u) st.textContent = ''; else { b.classList.add('off'); st.textContent = DEV.on ? 'manque : ' + pi.src : 'bientôt 🎵'; } }); }
+      b.onclick = () => { if (b.classList.contains('off')) { sfx('error'); toast(DEV.on ? '🎵 Ajoute le fichier ' + pi.src : '🎵 Cette chanson arrive bientôt'); return; } r.piste = pi.id; persist(); applyPiste(); box.querySelectorAll('.piste').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx('coin'); toast('🎶 ' + pi.titre + (pi.artiste ? ' · ' + pi.artiste : '')); };
+      box.appendChild(b);
+    });
+    const pbox = $('#s-persos');
+    (C.persos || []).forEach(pp => { const b = document.createElement('button'); b.className = 'pbtn' + (perso === pp.id ? ' pink' : ''); b.textContent = pp.nom + (pp.id === 'glace' ? ' ❄️ (neige)' : ' 🌊 (océan)');
+      b.onclick = () => { if (perso === pp.id) return; perso = pp.id; setTheme(pp.id); persist(); sfx('success'); closeModal(); toast(pp.id === 'glace' ? '❄️ Ratville est sous la neige' : '🌊 Ratville plonge dans l\'océan'); }; pbox.appendChild(b); });
+    $('#s-dev').onclick = () => { closeModal(); if (DEV.on) $('#b-dev').click(); else devAuth(enableDev); };
+    $('#s-ok').onclick = closeModal;
+  }
+
+  /* ================= QUIZ DU PROF DE SY02 ================= */
+  const FLAG_SVG = {
+    rs: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60'><rect width='90' height='20' fill='#c6363c'/><rect y='20' width='90' height='20' fill='#0c4076'/><rect y='40' width='90' height='20' fill='#fff'/><path d='M22 14h16v20q0 8-8 10q-8-2-8-10z' fill='#c6363c' stroke='#edb92e' stroke-width='2'/><path d='M30 18v22M24 26h12' stroke='#fff' stroke-width='3'/><path d='M22 12l4-5 4 3 4-3 4 5z' fill='#edb92e'/></svg>",
+    sk: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 60'><rect width='90' height='20' fill='#fff'/><rect y='20' width='90' height='20' fill='#0b4ea2'/><rect y='40' width='90' height='20' fill='#ee1c25'/><path d='M20 12h24v18q0 12-12 16q-12-4-12-16z' fill='#ee1c25' stroke='#fff' stroke-width='2'/><path d='M32 16v22M26 21h12M24 27h16' stroke='#fff' stroke-width='3'/><path d='M22 40q5-6 10-2q5-4 10 2q-5 5-10 6q-5-1-10-6z' fill='#0b4ea2'/></svg>"
+  };
+  function quizVillage() {
+    const all = C.quizVillage.slice(), qs = []; const fl = all.filter(q => q.drapeau); if (fl.length) qs.push(fl[Math.random() * fl.length | 0]);
+    const rest = all.filter(q => !qs.includes(q)).sort(() => Math.random() - 0.5); while (qs.length < Math.min(5, all.length)) qs.push(rest.shift());
+    qs.sort(() => Math.random() - 0.5); let i = 0, score = 0;
+    const show = () => {
+      if (i >= qs.length) { const ok = score === qs.length; if (ok) ach('prof'); sfx(ok ? 'success' : 'coin');
+        openModal(`<h2>🎓 Résultat : ${score}/${qs.length}</h2><div class="riddle-q">${ok ? 'Le prof de SY02 : 5 de GPA. Faillotte certifiée, je m\'incline 🤓' : score >= 3 ? 'Le prof de SY02 : Pas mal… mais une faillotte vise le 5/5. Reviens quand tu veux.' : 'Le prof de SY02 : Hmm. On révise les drapeaux et on revient 🇷🇸🇸🇰'}</div><div class="row"><button class="pbtn pink" id="q-re">Rejouer</button><button class="pbtn" id="q-x">Fermer</button></div>`);
+        $('#q-re').onclick = quizVillage; $('#q-x').onclick = closeModal; return; }
+      const q = qs[i];
+      openModal(`<h2>🎓 Quiz du prof de SY02 · ${i + 1}/${qs.length}</h2>${q.drapeau ? `<div class="qflag"><img alt="" src="data:image/svg+xml;utf8,${encodeURIComponent(FLAG_SVG[q.drapeau] || '')}"></div>` : ''}<div class="riddle-q">${esc(q.q)}</div><div class="qchoix">${q.choix.map((c, k) => `<button class="pbtn" data-k="${k}">${esc(c)}</button>`).join('')}</div><div class="riddle-msg" id="q-msg"></div>`);
+      document.querySelectorAll('.qchoix button').forEach(b => b.onclick = () => {
+        const good = +b.dataset.k === q.bonne; if (good) score++; sfx(good ? 'coin' : 'error');
+        document.querySelectorAll('.qchoix button').forEach(x => { x.disabled = true; if (+x.dataset.k === q.bonne) x.classList.add('pink'); });
+        $('#q-msg').textContent = good ? '✅ Bien joué !' : (q.drapeau ? '❌ Les drapeaux 🇷🇸🇸🇰… le grand classique.' : '❌ Raté !');
+        setTimeout(() => { i++; show(); }, 1100);
+      });
+    };
+    show();
+  }
+
+  /* ================= SCÈNES : CONCERT & BOÎTE DE NUIT ================= */
+  const scCv = $('#scene-cv'), sc = scCv.getContext('2d'); const SW = 256, SH = 144; scCv.width = SW; scCv.height = SH;
+  let scene = null, scRAF = 0, scAudio = null, clubTimer = 0;
+  const CROWD = Array.from({ length: 140 }, (_, k) => ({ x: (k * 73.3) % SW, y: 96 + ((k * 37) % 48), ph: k * 0.7, arm: k % 3 === 0, tel: k % 5 === 0 }));
+  function openScene(id) {
+    if (sceneOpen()) return; scene = { id, t0: performance.now(), danse: false };
+    $('#scene').classList.remove('hidden'); $('#scene').dataset.id = id; setBgm(false); $('#hint').classList.add('hidden');
+    const btns = $('#scene-btns'); btns.innerHTML = ''; $('#scene-msg').textContent = '';
+    const add = (txt, fn, cls) => { const b = document.createElement('button'); b.className = 'pbtn ' + (cls || ''); b.textContent = txt; b.onclick = fn; btns.appendChild(b); return b; };
+    if (id === 'concert') {
+      ach('concert'); const art = (C.concert && C.concert.artiste) || 'Billie Eilish';
+      $('#scene-title').textContent = `🖤 ${art} · live à Ratville`;
+      const pi = (C.bandeSon || []).find(x => x.id === (C.concert && C.concert.chanson));
+      if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'concert') return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); $('#scene-msg').textContent = `🎵 ${pi.titre} · ${pi.artiste}`; } else $('#scene-msg').textContent = DEV.on ? `🎵 ajoute ${pi.src} pour entendre ${pi.titre}` : `🎵 ${pi.titre} (le son arrive bientôt)`; });
+      add('🎧 Blind test', blindTest, 'pink'); add('📸 Photo souvenir', photoScene); add('🚪 Sortir', closeScene);
+      say([`Tu entres dans la salle. Des milliers de lumières de téléphones. Et sur scène… ${art} 🖤`, `Quelqu'un te glisse : « C'est ${C.auteur} qui t'a eu la place. Évidemment. »`], () => { if (!save.cartes['tequieromucho']) trouverCarte('tequieromucho', ['…tiens ? Sous ton siège, quelque chose brille. Une carte Pokémon ?!']); });
+    } else if (id === 'cinema') {
+      $('#scene-title').textContent = '🎬 Cinéma de Ratville';
+      const films = (C.cinema && C.cinema.films) || [];
+      films.forEach(fm => add(fm.bandeAnnonce ? `🎞️ Bande-annonce : ${fm.titre}` : `🎬 ${fm.titre}`, () => voirFilm(fm), fm.bandeAnnonce ? 'pink' : ''));
+      add('🚪 Sortir', closeScene);
+      say(['Tu t\'installes au milieu de la salle, siège rouge, pop-corn sucré 🍿', 'Choisis ce que tu veux voir.']);
+    } else {
+      $('#scene-title').textContent = '🪩 Club Le 22h36';
+      clubMusic(true);
+      add('💬 Parler à Ethan', () => { const S = C.speciaux && C.speciaux.ethan; if (S) say(S.lignes.map(l => String(l).replace(/\{auteur\}/g, C.auteur))); });
+      add('💃 Danser', (e) => { scene.danse = !scene.danse; e.target.textContent = scene.danse ? '🛑 Arrêter de danser' : '💃 Danser'; if (scene.danse) { ach('danse'); sfx('success'); if (!save.cartes['mon-bebew']) setTimeout(() => { if (scene && scene.danse) trouverCarte('mon-bebew', ['En dansant, tu glisses sur un truc… une carte Pokémon, au milieu de la piste 💃']); }, 2500); } }, 'pink');
+      add('📸 Photo souvenir', photoScene); add('🚪 Sortir', closeScene);
+      say(['Boum boum boum. Les basses font trembler le sol. DJ Ratounet est aux platines 🐀🎧', 'Un garçon s\'approche de toi avec un sourire beaucoup trop sûr de lui…']);
+    }
+    cancelAnimationFrame(scRAF); const loop = (t) => { if (!scene) return; drawScene(t); scRAF = requestAnimationFrame(loop); }; scRAF = requestAnimationFrame(loop);
+  }
+  function voirFilm(fm) {
+    const fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
+    if (!fm.bandeAnnonce) { scene.film = { fm, t0: performance.now() }; say((fm.texte || [fm.titre]).map(fill)); return; }
+    scene.ba = { fm, i: 0, t0: performance.now() }; $('#scene-btns').classList.add('hidden'); $('#scene-sub').classList.remove('hidden');
+    if (fm.affiche) resolveSrc(fm.affiche).then(u => { scene && scene.ba && (scene.ba.img = u); }, () => {});
+    const next = () => {
+      if (!scene || !scene.ba) return; const ba = scene.ba, c = ba.fm.bandeAnnonce[ba.i];
+      if (!c) { $('#scene-sub').classList.add('hidden'); $('#scene-btns').classList.remove('hidden'); $('#scene-poster').classList.add('hidden'); scene.ba = null; ach('cinephile');
+        if (!save.cartes['lyon-wouarw']) trouverCarte('lyon-wouarw', ['Les lumières se rallument. Sur le siège d\'à côté, quelqu\'un a oublié… une carte Pokémon 🎞️']); return; }
+      ba.v = c.v; ba.ct = performance.now(); $('#scene-sub').textContent = fill(c.t);
+      const pst = $('#scene-poster'); if (c.v === 'affiche' && ba.img) { pst.src = ba.img; pst.classList.remove('hidden'); } else pst.classList.add('hidden');
+      if (AC) { const t = AC.currentTime, v = R().mus / 100; tone(55, t, 2.6, 'sawtooth', 0.06 * v, master); tone(82, t, 2.6, 'triangle', 0.05 * v, master); if (c.v !== 'citation') tone(1760, t, 0.4, 'sine', 0.03 * v, master); }
+      ba.i++; ba.timer = setTimeout(next, Math.max(3200, 1400 + c.t.length * 55));
+    };
+    next();
+  }
+  function closeScene() {
+    if (scene && scene.ba) clearTimeout(scene.ba.timer); $('#scene-sub') && $('#scene-sub').classList.add('hidden'); $('#scene-poster') && $('#scene-poster').classList.add('hidden'); $('#scene-btns').classList.remove('hidden');
+    if (!scene) return; scene = null; cancelAnimationFrame(scRAF); if (scAudio) { scAudio.pause(); scAudio = null; } clubMusic(false);
+    $('#scene').classList.add('hidden'); setBgm(true); if (dlg) { dlg = null; $('#dialog').classList.add('hidden'); }
+  }
+  function photoScene() {
+    const big = document.createElement('canvas'); big.width = SW * 4; big.height = SH * 4; const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(scCv, 0, 0, big.width, big.height);
+    b.fillStyle = 'rgba(255,255,255,.9)'; b.font = 'bold 22px monospace'; b.fillText('Ratville · ' + new Date().toLocaleDateString('fr-FR') + ' 💗', 16, big.height - 16);
+    const fl = $('#scene-flash'); fl.classList.remove('hidden'); setTimeout(() => fl.classList.add('hidden'), 180); sfx('coin');
+    const a = document.createElement('a'); a.download = 'ratville-' + scene.id + '.png'; a.href = big.toDataURL('image/png'); a.click(); toast('📸 Photo enregistrée !');
+  }
+  function clubMusic(on) {
+    clearInterval(clubTimer); if (!on || !AC) return; let step = 0, next = AC.currentTime + 0.1; const B = 0.125; // 120 bpm, croches
+    const bass = [45, 45, 52, 45, 48, 48, 55, 47], chords = [[69, 72, 76], [65, 69, 72], [67, 71, 74], [64, 67, 71]];
+    clubTimer = setInterval(() => {
+      while (next < AC.currentTime + 0.4) {
+        const k = step % 64, vol = R().mus / 100;
+        if (k % 4 === 0) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(140, next); o.frequency.exponentialRampToValueAtTime(40, next + 0.12); g.gain.setValueAtTime(0.5 * vol, next); g.gain.exponentialRampToValueAtTime(0.001, next + 0.15); o.connect(g); g.connect(master); o.start(next); o.stop(next + 0.2); }
+        if (k % 2 === 1) tone(9000 + Math.random() * 2000, next, 0.03, 'square', 0.012 * vol, master);
+        if (k % 2 === 0) tone(mtof(bass[(k / 8 | 0) % 8]), next, B * 1.8, 'sawtooth', 0.05 * vol, master);
+        if (k % 16 === 4 || k % 16 === 12) chords[(k / 16 | 0) % 4].forEach(mn => tone(mtof(mn), next, B * 2, 'triangle', 0.025 * vol, master));
+        step++; next += B;
+      }
+    }, 100);
+  }
+  function drawScene(t) {
+    const g = sc; g.imageSmoothingEnabled = false; const s = (t - scene.t0) / 1000;
+    if (scene.id === 'concert') {
+      const bg = g.createLinearGradient(0, 0, 0, SH); bg.addColorStop(0, '#12060a'); bg.addColorStop(0.6, '#3a0d12'); bg.addColorStop(1, '#1a0608'); g.fillStyle = bg; g.fillRect(0, 0, SW, SH);
+      for (let k = 0; k < 90; k++) { const x = (k * 53) % SW, y = 20 + (k * 29) % 70; if (((k * 7 + Math.floor(s * 3)) % 9) < 2) f(g, x, y, 1, 1, '#ffd0a0'); }
+      [30, 52, 204, 226].forEach((x, k) => { f(g, x, 0, 8, 46 + (k % 2) * 6, '#0a0a0a'); f(g, x + 1, 46 + (k % 2) * 6, 6, 5, '#fff'); });
+      g.fillStyle = '#000'; g.fillRect(76, 6, 104, 50);
+      for (let y = 0; y < 46; y++) { const w = Math.sin(y / 6 + s * 1.5) * 0.5 + 0.5; g.fillStyle = `rgb(${200 + 55 * w | 0},${60 + 80 * w * w | 0},${20 + 30 * w | 0})`; g.fillRect(78, 8 + y, 100, 1); }
+      for (let k = 0; k < 40; k++) { const x = 78 + (k * 37 + s * 20) % 100, y = 8 + (k * 13) % 46; f(g, x, y, 1, 1, '#fff2c0'); }
+      g.globalAlpha = 0.16; [[40, 0], [216, 0], [128, 0]].forEach(([x, y], k) => { const a = Math.sin(s * 0.8 + k * 2) * 0.6; g.fillStyle = k === 2 ? '#fff' : '#ffb070'; g.beginPath(); g.moveTo(x, y); g.lineTo(128 + Math.sin(a) * 90 - 18, 110); g.lineTo(128 + Math.sin(a) * 90 + 18, 110); g.fill(); }); g.globalAlpha = 1;
+      g.fillStyle = '#ff6a2a'; g.beginPath(); g.moveTo(98, 72); g.lineTo(158, 72); g.lineTo(176, 92); g.lineTo(80, 92); g.fill(); g.fillStyle = '#ffc070'; g.fillRect(96, 72, 64, 2); g.fillStyle = '#c03a10'; g.fillRect(124, 92, 8, 14);
+      f(g, 104, 64, 48, 8, '#1a0a0a'); for (let k = 0; k < 6; k++) f(g, 106 + k * 8, 66, 4, 4, (k + Math.floor(s * 4)) % 3 ? '#552' : '#ffd65a');
+      const sx = 126 + Math.sin(s * 0.9) * 12, sy = 74 + Math.abs(Math.sin(s * 3)) * -1; f(g, sx, sy - 9, 4, 3, '#111'); f(g, sx - 1, sy - 8, 6, 5, '#111'); f(g, sx, sy - 6, 4, 3, '#f2d2b5'); f(g, sx - 1, sy - 3, 6, 6, '#f2f2f2'); f(g, sx, sy + 3, 2, 4, '#222'); f(g, sx + 2, sy + 3, 2, 4, '#222'); f(g, sx + 4, sy - 4, 1, 3, '#aaa');
+      for (const c of CROWD) { const bob = Math.sin(s * 4 + c.ph) * 1.2; f(g, c.x, c.y + bob, 5, 6, '#0d0507'); f(g, c.x + 1, c.y - 2 + bob, 3, 3, '#0d0507'); if (c.arm) { f(g, c.x + 4, c.y - 6 + bob, 1, 6, '#0d0507'); if (c.tel) f(g, c.x + 4, c.y - 8 + bob, 1, 2, (Math.floor(s * 2 + c.ph) % 4) ? '#fffbe0' : '#888'); } }
+    } else if (scene.id === 'cinema') {
+      g.fillStyle = '#1a0608'; g.fillRect(0, 0, SW, SH); f(g, 0, 0, 22, SH, '#5a0f18'); f(g, SW - 22, 0, 22, SH, '#5a0f18'); for (let k = 0; k < 22; k += 4) { f(g, k, 0, 2, SH, '#3a0a10'); f(g, SW - 22 + k, 0, 2, SH, '#3a0a10'); }
+      const X = 30, Y = 8, Wd = 196, Hd = 84; f(g, X - 2, Y - 2, Wd + 4, Hd + 4, '#222');
+      const ba = scene.ba;
+      if (ba) { const v = ba.v, ts = (t - ba.ct) / 1000;
+        g.fillStyle = '#000'; g.fillRect(X, Y, Wd, Hd);
+        if (v === 'horloge') { g.fillStyle = '#ff2a2a'; g.font = 'bold 28px monospace'; g.textAlign = 'center'; if (Math.floor(ts * 2) % 2 === 0 || ts > 1.5) g.fillText('22:36', X + Wd / 2, Y + 54); }
+        if (v === 'rue' || v === 'silhouette' || v === 'double') { for (let k = 0; k < 6; k++) { const bx = X + k * 34, bh = 30 + (k * 17) % 30; f(g, bx, Y + Hd - bh, 30, bh, '#10141c'); for (let w = 0; w < 4; w++) if ((k + w) % 3) f(g, bx + 5 + (w % 2) * 12, Y + Hd - bh + 6 + (w >> 1) * 10, 5, 4, '#3a3420'); }
+          f(g, X + 40, Y + 20, 2, 64, '#333'); disc(g, X + 41, Y + 20, 4, '#ffe38a'); g.globalAlpha = 0.15; g.fillStyle = '#ffe38a'; g.beginPath(); g.moveTo(X + 41, Y + 20); g.lineTo(X + 10, Y + Hd); g.lineTo(X + 72, Y + Hd); g.fill(); g.globalAlpha = 1;
+          for (let k = 0; k < 40; k++) { const rx = X + ((k * 47 + ts * 90) % Wd), ry = Y + ((k * 31 + ts * 160) % Hd); f(g, rx, ry, 1, 3, '#7a8aa0'); }
+          if (v === 'rue') { const rx2 = X + ((ts * 30) % (Wd + 20)) - 10; f(g, rx2, Y + Hd - 5, 8, 4, '#555'); f(g, rx2 - 4, Y + Hd - 4, 4, 1, '#555'); f(g, rx2 + 7, Y + Hd - 5, 1, 1, '#f22'); }
+          if (v === 'silhouette' || v === 'double') { const sx = X + 120 - (v === 'double' ? 20 : 0); f(g, sx, Y + 40, 10, 34, '#000'); disc(g, sx + 5, Y + 36, 6, '#000'); f(g, sx + 1, Y + 32, 9, 14, '#000');
+            if (v === 'double') { g.globalAlpha = 0.5 + Math.sin(ts * 6) * 0.3; f(g, sx + 40, Y + 40, 10, 34, '#4a0f18'); disc(g, sx + 45, Y + 36, 6, '#4a0f18'); g.globalAlpha = 1; } } }
+        if (v === 'yeux') { for (let k = 0; k < 9; k++) { const ex = X + 14 + ((k * 61) % (Wd - 30)), ey = Y + 10 + ((k * 37) % (Hd - 20)), on = Math.sin(ts * 3 + k) > -0.3; if (on) { f(g, ex, ey, 3, 2, '#ff2a2a'); f(g, ex + 6, ey, 3, 2, '#ff2a2a'); } } }
+        if (v === 'tunnel') { for (let k = 6; k > 0; k--) { const r = k * 14 + (ts * 10) % 14; g.strokeStyle = `rgba(120,90,60,${0.15 + 0.1 * (6 - k)})`; g.lineWidth = 3; g.beginPath(); g.arc(X + Wd / 2, Y + Hd / 2 + 10, r, Math.PI, 0); g.stroke(); } for (let k = 0; k < 5; k++) { const rx3 = X + Wd / 2 - 30 + ((ts * 25 + k * 13) % 60); f(g, rx3, Y + Hd - 8, 6, 3, '#777'); } disc(g, X + Wd / 2, Y + Hd / 2 + 8, 5, '#ffd65a'); }
+        if (v === 'citation' || v === 'titre' || v === 'fin') { g.fillStyle = '#111'; g.fillRect(X, Y, Wd, Hd); g.fillStyle = v === 'fin' ? '#ffd65a' : '#fff'; g.font = 'bold 12px monospace'; g.textAlign = 'center'; g.fillText(v === 'fin' ? "L'HOTISTE" : v === 'titre' ? "L'HOTISTE" : '« … »', X + Wd / 2, Y + 48); }
+        if (v === 'affiche') { g.fillStyle = '#0a0a0a'; g.fillRect(X, Y, Wd, Hd); }
+        g.textAlign = 'left';
+      } else if (scene.film && (t - scene.film.t0) < 60000) { g.fillStyle = '#1c2a4a'; g.fillRect(X, Y, Wd, Hd); disc(g, X + Wd / 2, Y + 34, 14, '#e8e8f0'); f(g, X + Wd / 2 - 12, Y + 44, 24, 30, '#e8e8f0'); f(g, X + Wd / 2 - 6, Y + 30, 3, 3, '#222'); f(g, X + Wd / 2 + 3, Y + 30, 3, 3, '#222');
+        g.fillStyle = '#fff'; g.font = 'bold 9px monospace'; g.textAlign = 'center'; g.fillText(scene.film.fm.titre.toUpperCase(), X + Wd / 2, Y + 16); g.textAlign = 'left'; }
+      else { g.fillStyle = '#e8e0d0'; g.fillRect(X, Y, Wd, Hd); g.fillStyle = '#8a1f2a'; g.font = 'bold 10px monospace'; g.textAlign = 'center'; g.fillText('CINÉMA DE RATVILLE', X + Wd / 2, Y + 40); g.font = '7px monospace'; g.fillText('🍿 choisis ton film', X + Wd / 2, Y + 56); g.textAlign = 'left'; }
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 12; k++) { const sx = 8 + k * 21 + (r % 2) * 6, sy = 100 + r * 12; f(g, sx, sy, 17, 10, '#8a1f2a'); f(g, sx, sy, 17, 3, '#a8323e'); if ((k * 7 + r * 3) % 5 === 0) { disc(g, sx + 8, sy - 3, 4, '#120406'); } }
+      f(g, 128, 94, 16, 10, '#d8342c'); f(g, 130, 90, 12, 5, '#fff7d0');
+    } else {
+      g.fillStyle = '#0b0614'; g.fillRect(0, 0, SW, SH); const beat = Math.floor(s * 2), cols = ['#ff4fa3', '#5ad1ff', '#ffd65a', '#b98aff'];
+      for (let k = 0; k < 30; k++) { const a = k * 0.6 + s * 0.8, x = 128 + Math.cos(a) * (60 + k * 3), y = 40 + Math.sin(a) * 30; f(g, x, y, 2, 2, cols[k % 4]); }
+      f(g, 0, 70, SW, 74, '#120a1c'); for (let j = 0; j < 6; j++) for (let i = 0; i < 16; i++) { const on = (i + j + beat) % 4; g.fillStyle = on === 0 ? cols[(i + beat) % 4] : '#1e1430'; g.fillRect(i * 16 + 1, 72 + j * 12, 14, 10); }
+      g.fillStyle = '#ff4fa3'; g.font = 'bold 12px monospace'; g.textAlign = 'center'; if (beat % 4 !== 3) g.fillText('LE 22H36', 64, 22); g.fillStyle = '#5ad1ff'; g.font = '7px monospace'; g.fillText('CLUB', 64, 31);
+      disc(g, 128, 12, 7, '#ccc'); for (let k = 0; k < 10; k++) f(g, 122 + (k * 5 + beat) % 12, 6 + (k * 3) % 12, 1, 1, '#fff'); f(g, 127, 0, 1, 5, '#888');
+      g.globalAlpha = 0.25; for (let k = 0; k < 4; k++) { g.strokeStyle = cols[k]; g.lineWidth = 1; g.beginPath(); g.moveTo(190, 44); g.lineTo((k * 70 + s * 60) % SW, SH); g.stroke(); } g.globalAlpha = 1;
+      f(g, 172, 40, 48, 16, '#2a1a3a'); f(g, 174, 42, 44, 3, '#ff4fa3'); pattern(g, ANIM.rat, 186, 30 + (beat % 2), APAL, 2); f(g, 192, 27 + (beat % 2), 8, 2, '#222'); g.fillStyle = '#fff'; g.font = '6px monospace'; g.fillText('DJ RATOUNET', 196, 64);
+      for (let k = 0; k < 12; k++) { const x = 10 + k * 21, y = 100 + (k % 3) * 8, bob = Math.abs(Math.sin(s * 4 + k)) * 3; f(g, x, y - bob, 6, 10, '#05030a'); f(g, x + 1, y - 4 - bob, 4, 4, '#05030a'); if (k % 2) f(g, x + 5, y - 9 - bob, 1, 5, '#05030a'); }
+      const dance = scene.danse, fr = dance ? Math.floor(s * 4) % 2 : 0, jump = dance ? Math.abs(Math.sin(s * 8)) * 4 : 0;
+      drawChar(g, PALS[perso || 'glace'], dance ? (Math.floor(s * 2) % 2 ? 'left' : 'right') : 'right', fr, 92, 86 - jump, 2, perso || 'glace');
+      const ePal = { h: '#3b2219', b: '#3b2219', s: '#e8b88a', e: '#222', m: '#a0483a', j: '#1a1a1a', w: '#ff4fa3', p: '#2a2a5a', k: '#111' };
+      drawChar(g, ePal, 'left', dance ? fr : 0, 140, 86 - (dance ? Math.abs(Math.sin(s * 8 + 1)) * 3 : 0), 2);
+      g.fillStyle = '#fff'; g.font = '6px monospace'; g.fillText('Ethan', 152, 124);
+      if (dance) for (let k = 0; k < 6; k++) pattern(g, HEART, 90 + ((k * 23 + s * 30) % 40), 84 - ((s * 25 + k * 15) % 60), { x: cols[k % 4] }, 1);
+    }
+  }
+  function blindTest() {
+    const items = (C.bandeSon || []).filter(x => x.src);
+    Promise.all(items.map(pi => fichierDispo(pi.src).then(u => u ? Object.assign({ u }, pi) : null))).then(list => {
+      const ok = list.filter(Boolean);
+      if (ok.length < 2) { openModal(`<h2>🎧 Blind test</h2><div class="riddle-q">Il faut au moins 2 chansons pour jouer… ${C.auteur} les ajoute bientôt 🎵</div>${DEV.on ? `<div class="riddle-dev">🛠️ dossier musiques/fond/ : ${esc(items.map(x => x.src.split('/').pop()).join(', '))}</div>` : ''}<div class="row"><button class="pbtn" id="bt-x">OK</button></div>`); $('#bt-x').onclick = closeModal; return; }
+      if (scAudio) scAudio.pause();
+      const rounds = ok.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(5, ok.length)); let i = 0, score = 0, a = null;
+      const end = () => { if (a) a.pause(); if (scAudio) scAudio.play().catch(() => {}); };
+      const show = () => {
+        if (a) a.pause();
+        if (i >= rounds.length) { const win = score >= Math.ceil(rounds.length * 0.8); if (win) ach('blindtest'); sfx(win ? 'success' : 'coin');
+          openModal(`<h2>🎧 ${score}/${rounds.length}</h2><div class="riddle-q">${win ? 'Oreille d\'or 🎧 Tu connais nos sons par cœur.' : 'Pas mal ! Réécoute la bande-son dans ⚙️ et reviens.'}</div><div class="row"><button class="pbtn pink" id="bt-re">Rejouer</button><button class="pbtn" id="bt-x">Fermer</button></div>`);
+          $('#bt-re').onclick = blindTest; $('#bt-x').onclick = () => { closeModal(); end(); }; return; }
+        const good = rounds[i]; const opts = [good].concat(ok.filter(x => x !== good).sort(() => Math.random() - 0.5).slice(0, 3)).sort(() => Math.random() - 0.5);
+        a = new Audio(good.u); a.volume = Math.max(0.2, R().mus / 100); a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(30, (a.duration || 60) * 0.3); } catch (e) {} a.play().catch(() => {}); }, { once: true });
+        openModal(`<h2>🎧 Blind test · ${i + 1}/${rounds.length}</h2><div class="riddle-q">C'est quoi ce son ? 🎶</div><div class="qchoix bt">${opts.map((o, k) => `<button class="pbtn" data-k="${k}">${esc(o.titre)}<small>${esc(o.artiste || '')}</small></button>`).join('')}</div><div class="riddle-msg" id="bt-msg"></div>`);
+        document.querySelectorAll('.qchoix button').forEach(b => b.onclick = () => { const o = opts[+b.dataset.k], g = o === good; if (g) score++; sfx(g ? 'coin' : 'error');
+          document.querySelectorAll('.qchoix button').forEach(x => { x.disabled = true; if (opts[+x.dataset.k] === good) x.classList.add('pink'); }); $('#bt-msg').textContent = g ? '✅ Évidemment !' : `❌ C'était ${good.titre}`; setTimeout(() => { i++; show(); }, 1400); });
+      };
+      show();
+      const obs = setInterval(() => { if (!modalOpen()) { clearInterval(obs); end(); } }, 400);
+    });
+  }
+
+  /* ================= CARTES POKÉMON ================= */
+  function carteSrc(c) {
+    if (c.maison) { const go = () => { const pg = (caseOf(c.maison).pages || []).find(x => x.type === 'carte' && x.id === c.id); return pg && pg.src ? pg.src : Promise.reject(Error('pas encore')); };
+      return COF && !COF.pret(c.maison) ? COF.ouvrir(c.maison).then(go) : Promise.resolve().then(go); }
+    return resolveSrc(c.src);
+  }
+  function montrerCarte(c, nouvelle) {
+    openModal(`<h2>🃏 ${nouvelle ? 'Nouvelle carte !' : esc(c.nom)}</h2><div class="carte-big"><div class="carte-shine"></div></div>${nouvelle ? `<div class="riddle-q">Carte « ${esc(c.nom)} » ajoutée à ta collection (${Object.keys(save.cartes).length}/${C.cartes.length}) · regarde dans ton sac 🎒</div>` : ''}<div class="row"><button class="pbtn pink" id="ca-x">Trop bien</button></div>`);
+    const box = document.querySelector('.carte-big');
+    carteSrc(c).then(u => { const im = new Image(); im.src = u; im.alt = c.nom; box.prepend(im); }, () => box.insertAdjacentHTML('afterbegin', `<div class="ph-missing">🃏 ${esc(c.nom)}</div>`));
+    $('#ca-x').onclick = closeModal;
+  }
+  function trouverCarte(id, intro) {
+    const c = (C.cartes || []).find(x => x.id === id); if (!c || save.cartes[id]) return false;
+    save.cartes[id] = Date.now(); persist(); sfx('success');
+    const show = () => { montrerCarte(c, true); checkCartes(); };
+    if (intro) say(intro, show); else show();
+    return true;
+  }
+  function checkCartes() { if (C.cartes && C.cartes.every(c => save.cartes[c.id])) ach('cartes'); }
+
+  /* ================= BÂTIMENTS ================= */
+  function entrerBldg(id) {
+    if (id === 'concert' || id === 'club' || id === 'cinema') openScene(id);
+    else if (id === 'cheval') jeuForain('cheval');
+    else if (id === 'carabine') jeuForain('carabine');
+  }
+  function standBouffe(k) {
+    const st = C.fete && C.fete.bouffe && C.fete.bouffe[k]; if (!st) return; sfx('coin');
+    const l = [String(st.ligne).replace(/\{auteur\}/g, C.auteur)];
+    if (st.carte && !save.cartes[st.carte]) say(l, () => trouverCarte(st.carte)); else say(l);
+    bubbles.push({ who: P, e: ['🍭', '🥨', '🍎', '🥞'][k % 4], t: 90 });
+  }
+
+  /* ================= FÊTE FORAINE : course de chevaux & carabine ================= */
+  function jeuForain(kind) {
+    const cheval = kind === 'cheval';
+    openModal(`<h2>${cheval ? '🏇 Course de chevaux' : '🎯 Carabine'}</h2>
+      <div class="riddle-q" id="jf-msg">${cheval ? 'Appuie sur <b>Espace</b> (ou clique) quand la balle passe sur une couleur : 🟡 = 3, 🔴 = 2, 🔵 = 1. Ton cheval est le rose. Premier à l\'arrivée !' : 'Vise avec la souris (ou les flèches) et tire avec un clic (ou Espace). 12 balles, il faut toucher 8 cibles !'}</div>
+      <canvas id="jf-cv" width="480" height="270" class="jf-cv"></canvas>
+      <div class="row"><button class="pbtn pink" id="jf-go">${cheval ? 'Lancer la balle' : 'Tirer'}</button><button class="pbtn" id="jf-x">Quitter</button></div>`);
+    const cv2 = $('#jf-cv'), g = cv2.getContext('2d'); g.imageSmoothingEnabled = false;
+    let fini = false, raf = 0; const t0 = performance.now();
+    const stop = () => { fini = true; cancelAnimationFrame(raf); window.removeEventListener('keydown', key, true); };
+    $('#jf-x').onclick = () => { stop(); closeModal(); };
+    const watch = setInterval(() => { if (!modalOpen() || !$('#jf-cv')) { clearInterval(watch); stop(); } }, 300);
+    const gagne = () => {
+      stop(); clearInterval(watch); sfx('success'); save.fete[kind] = Date.now(); persist();
+      const deux = save.fete.cheval && save.fete.carabine;
+      const suite = () => { if (deux && !save.sharkai) gagnerSharkai(); else if (!deux) toast(`🎟️ Gagné ! Plus que ${cheval ? 'la carabine 🎯' : 'la course de chevaux 🏇'} pour la grosse peluche 🦈`, 5000); else toast('🎉 Encore gagné ! Sharkai est fière de toi 🦈'); };
+      closeModal();
+      if (cheval && !save.cartes['sortie2farfadet']) { say(['Le forain : Bravo championne ! 🏇 Tiens, en plus du ticket, y a ce lot rare…'], () => { trouverCarte('sortie2farfadet'); const w = setInterval(() => { if (!modalOpen()) { clearInterval(w); suite(); } }, 300); }); }
+      else suite();
+    };
+    const perdu = (txt) => { stop(); sfx('error'); $('#jf-msg').innerHTML = txt; const b = $('#jf-go'); b.textContent = 'Rejouer'; b.onclick = () => jeuForain(kind); };
+    let key;
+    if (cheval) {
+      const lanes = [{ c: '#ff7eb6', p: 0, nom: 'Toi' }, { c: '#8a5a32', p: 0 }, { c: '#f2f2f2', p: 0 }, { c: '#222', p: 0 }];
+      let cool = 0, ballX = 0, lastAI = performance.now(), flash = null;
+      const zones = [[0, .2, 1], [.2, .32, 2], [.32, .4, 3], [.4, .6, 1], [.6, .68, 3], [.68, .8, 2], [.8, 1, 1]];
+      const lancer = () => { if (fini || performance.now() < cool) return; cool = performance.now() + 450; const z = zones.find(([a, b]) => ballX >= a && ballX < b); const pts = z ? z[2] : 0; lanes[0].p += pts * 3.2; flash = { pts, t: performance.now() }; sfx(pts === 3 ? 'success' : 'coin'); };
+      key = (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); lancer(); } };
+      window.addEventListener('keydown', key, true); $('#jf-go').onclick = lancer; cv2.onclick = lancer;
+      const loop = (now) => { if (fini) return; const s = (now - t0) / 1000; ballX = (Math.sin(s * 3.1) + 1) / 2;
+        if (now - lastAI > 650) { lastAI = now; for (let k = 1; k < 4; k++) lanes[k].p += [0, 1, 1, 2, 2, 3][Math.random() * 6 | 0] * 2.1; }
+        g.fillStyle = '#2f7d4e'; g.fillRect(0, 0, 480, 270); g.fillStyle = '#3f8f4a'; for (let k = 0; k < 4; k++) g.fillRect(0, 20 + k * 44, 480, 40);
+        g.fillStyle = '#fff'; for (let y = 20; y < 196; y += 8) g.fillRect(440, y, 4, 4);
+        lanes.forEach((l, k) => { const x = 20 + Math.min(100, l.p) * 4.1, y = 28 + k * 44, bob = Math.abs(Math.sin(s * 10 + k)) * 3; g.fillStyle = l.c; g.fillRect(x, y + 8 - bob, 26, 12); g.fillRect(x + 22, y - bob, 8, 12); g.fillRect(x + 2, y + 20 - bob, 3, 8); g.fillRect(x + 20, y + 20 - bob, 3, 8); g.fillStyle = '#222'; g.fillRect(x + 26, y + 2 - bob, 2, 2);
+          if (k === 0) { g.fillStyle = '#ffd65a'; g.fillRect(x + 8, y + 2 - bob, 8, 6); g.font = '10px monospace'; g.fillStyle = '#fff'; g.fillText('TOI', x - 2, y - 2); } });
+        g.fillStyle = '#4a3328'; g.fillRect(0, 200, 480, 70); zones.forEach(([a, b, p]) => { g.fillStyle = p === 3 ? '#ffd65a' : p === 2 ? '#e0435a' : '#5b8fd6'; g.fillRect(20 + a * 440, 220, (b - a) * 440 - 2, 30); });
+        disc(g, 20 + ballX * 440, 235, 8, '#fff'); disc(g, 18 + ballX * 440, 233, 3, '#ddd');
+        if (flash && now - flash.t < 600) { g.font = 'bold 22px monospace'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('+' + flash.pts, 240, 214); g.textAlign = 'left'; }
+        const win = lanes.findIndex(l => l.p >= 100);
+        if (win === 0) { gagne(); return; } if (win > 0) { perdu('Le cheval ' + ['', 'marron', 'blanc', 'noir'][win] + ' a gagné 😤 Allez, une revanche !'); return; }
+        raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+    } else {
+      let mx = 240, my = 130, balles = 12, touche = 0, shots = []; const keys2 = {};
+      const cibles = []; for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) cibles.push({ r, x: k * 90 + r * 30, hit: 0 });
+      const tirer = () => { if (fini || balles <= 0) return; balles--; sfx('bump'); shots.push({ x: mx, y: my, t: performance.now() });
+        const c = cibles.find(c => !c.hit && Math.abs(((c.x % 540) - 30) + 14 - mx) < 16 && Math.abs(40 + c.r * 70 + 14 - my) < 16);
+        if (c) { c.hit = performance.now(); touche++; sfx('coin'); }
+        if (touche >= 8) setTimeout(gagne, 300); else if (balles <= 0) setTimeout(() => perdu(`${touche}/8 cibles… presque ! Les forains trichent, c'est connu. Rejoue 🎯`), 300); };
+      key = (e) => { const m = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code]; if (m) { e.preventDefault(); e.stopPropagation(); keys2[e.code] = e.type === 'keydown'; } if (e.type === 'keydown' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); e.stopPropagation(); tirer(); } };
+      window.addEventListener('keydown', key, true); window.addEventListener('keyup', key, true);
+      cv2.onmousemove = (e) => { const r = cv2.getBoundingClientRect(); mx = (e.clientX - r.left) * 480 / r.width; my = (e.clientY - r.top) * 270 / r.height; };
+      cv2.onclick = (e) => { cv2.onmousemove(e); tirer(); }; $('#jf-go').onclick = tirer; cv2.style.cursor = 'none';
+      const loop = (now) => { if (fini) return; const s = (now - t0) / 1000;
+        if (keys2.ArrowLeft) mx -= 5; if (keys2.ArrowRight) mx += 5; if (keys2.ArrowUp) my -= 5; if (keys2.ArrowDown) my += 5; mx = Math.max(0, Math.min(480, mx)); my = Math.max(0, Math.min(270, my));
+        g.fillStyle = '#2a1a3a'; g.fillRect(0, 0, 480, 270); for (let k = 0; k < 480; k += 30) { g.fillStyle = (k / 30) % 2 ? '#e0435a' : '#fff'; g.fillRect(k, 0, 30, 14); }
+        cibles.forEach(c => { c.x += (c.r % 2 ? -1 : 1) * (1.1 + c.r * 0.45); if (c.x < 0) c.x += 540; const x = ((c.x % 540) + 540) % 540 - 30, y = 40 + c.r * 70; g.fillStyle = '#5a3a22'; g.fillRect(0, y + 30, 480, 4);
+          if (c.hit) { if (now - c.hit < 400) { g.fillStyle = '#ffd65a'; g.font = 'bold 16px monospace'; g.fillText('PAF', x, y + 20); } return; }
+          if (c.r === 1) { g.fillStyle = '#9a9aa8'; g.fillRect(x + 2, y + 10, 22, 12); g.fillRect(x + 18, y + 6, 10, 10); g.fillStyle = '#f2a6c4'; g.fillRect(x + 20, y + 4, 4, 4); g.fillRect(x, y + 14, 4, 2); g.fillStyle = '#222'; g.fillRect(x + 24, y + 9, 2, 2); }
+          else { g.fillStyle = '#ffd65a'; g.fillRect(x + 4, y + 10, 20, 14); g.fillRect(x + 16, y + 2, 10, 10); g.fillStyle = '#f08a2a'; g.fillRect(x + 26, y + 6, 5, 3); g.fillStyle = '#222'; g.fillRect(x + 21, y + 5, 2, 2); } });
+        shots.forEach(sh => { if (now - sh.t < 200) { g.fillStyle = '#fff'; g.fillRect(sh.x - 2, sh.y - 2, 4, 4); } });
+        g.strokeStyle = '#ff3d7f'; g.lineWidth = 2; g.beginPath(); g.arc(mx, my, 12, 0, 6.283); g.moveTo(mx - 18, my); g.lineTo(mx + 18, my); g.moveTo(mx, my - 18); g.lineTo(mx, my + 18); g.stroke();
+        g.fillStyle = '#fff'; g.font = '12px monospace'; g.fillText(`Balles : ${'|'.repeat(balles)}   Touchées : ${touche}/8`, 10, 262);
+        raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+    }
+  }
+  function spawnSharkai() {
+    if (npcs.some(n => n.sharkai)) return; const n = { kind: 'shark', name: 'Sharkai', sharkai: true, follow: true, fo: 2, wander: false, home: [0, 0, 0, 0], x: P.x, y: P.y, px: P.px, py: P.py, dir: 'down', moving: false, wait: 0 };
+    npcs.push(n);
+  }
+  function gagnerSharkai() {
+    const pe = (C.fete && C.fete.peluche) || { nom: 'Sharkai' }; save.sharkai = Date.now(); persist(); ach('sharkai'); spawnSharkai(); startGlobalFx('feux', 5000);
+    openModal(`<h2>🦈 ${esc(pe.nom)} !</h2><div class="sharkai-photo"></div><div class="riddle-q">${esc(pe.texte || '')}</div><div class="row"><button class="pbtn pink" id="sh-x">Je l'adore 🦈</button></div>`);
+    resolveSrc(pe.photo).then(u => { const im = new Image(); im.src = u; im.onerror = () => im.remove(); $('.sharkai-photo') && $('.sharkai-photo').appendChild(im); }, () => {});
+    $('#sh-x').onclick = closeModal;
+  }
+
+  // un bouton cliqué ne doit pas garder le focus (sinon Espace le re-clique)
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#hud button, #devpanel button, #dpad button'); if (b) b.blur(); }, true);
   /* ================= DÉMARRAGE ================= */
   setupTitle();
   if (wantsDev) devAuth(enableDev);
+  if (save.lastPerso === 'sirene') setTheme('sirene');
   requestAnimationFrame(frame);
   window.RATVILLE = { save: () => save, DEV, paris, todayN, openBook, P }; // pour le debug
 })();
