@@ -95,6 +95,8 @@
   }
   // fichiers (mp3, pochettes) : chiffrés dans la version en ligne
   function resolveSrc(src) { if (!src) return Promise.reject(Error('vide')); if (/^clair\//.test(src)) return Promise.resolve(src); if (COF && C.fichiers && C.fichiers[src]) return COF.fichier(src); if (COF && C.coffre) return Promise.reject(Error('absent')); return Promise.resolve(src); }
+  const verrou = (src) => !!(COF && C.fichiers && src && C.fichiers[src]); // chiffré avec la clé de la maison 1 → libre le 1er février
+  const DATE1 = 'le 1er février à minuit';
   const dispoCache = {};
   function fichierDispo(src) {
     if (dispoCache[src]) return dispoCache[src];
@@ -917,7 +919,7 @@
     if (C.cartes) { const box = document.createElement('div'); box.innerHTML = `<h2 style="margin-top:22px">🃏 Cartes ${Object.keys(save.cartes).length}/${C.cartes.length}</h2><div class="cartes-grid"></div>`;
       const g = box.querySelector('.cartes-grid');
       C.cartes.forEach(c => { const d = document.createElement('button'); d.className = 'carte-mini' + (save.cartes[c.id] ? ' ok' : '');
-        if (save.cartes[c.id]) { d.innerHTML = `<div class="cm-img"></div><div>${esc(c.nom)}</div>`; carteSrc(c).then(u => { const im = new Image(); im.src = u; d.querySelector('.cm-img').appendChild(im); }, () => { d.querySelector('.cm-img').textContent = '🃏'; }); d.onclick = () => montrerCarte(c); }
+        if (save.cartes[c.id]) { d.innerHTML = `<div class="cm-img"></div><div>${esc(c.nom)}</div>`; carteSrc(c).then(u => { const im = new Image(); im.src = u; d.querySelector('.cm-img').appendChild(im); }, () => { d.querySelector('.cm-img').textContent = '🔒'; }); d.onclick = () => montrerCarte(c); }
         else { d.innerHTML = `<div class="cm-img dos">?</div><div class="cm-ou">${esc(c.ou || '')}</div>`; }
         g.appendChild(d); });
       if (save.sharkai) box.insertAdjacentHTML('beforeend', `<div style="margin-top:14px">🦈 Sharkai, ta peluche de la fête foraine, te suit partout.</div>`);
@@ -1689,7 +1691,7 @@
       ach('concert'); const art = (C.concert && C.concert.artiste) || 'Billie Eilish';
       $('#scene-title').textContent = `🖤 ${art} · live à Ratville`;
       const pi = (C.bandeSon || []).find(x => x.id === (C.concert && C.concert.chanson));
-      if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'concert') return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); $('#scene-msg').textContent = `🎵 ${pi.titre} · ${pi.artiste}`; } else $('#scene-msg').textContent = DEV.on ? `🎵 ajoute ${pi.src} pour entendre ${pi.titre}` : `🎵 ${pi.titre} (le son arrive bientôt)`; });
+      if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'concert') return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); $('#scene-msg').textContent = `🎵 ${pi.titre} · ${pi.artiste}`; } else $('#scene-msg').textContent = verrou(pi.src) ? `🔒 ${pi.titre} · la vraie chanson se débloque ${DATE1}` : DEV.on ? `🎵 ajoute ${pi.src} pour entendre ${pi.titre}` : `🎵 ${pi.titre} (le son arrive bientôt)`; });
       add('🎧 Blind test', blindTest, 'pink'); add('📸 Photo souvenir', photoScene); add('🚪 Sortir', closeScene);
       say([`Tu entres dans la salle. Des milliers de lumières de téléphones. Et sur scène… ${art} 🖤`, `Quelqu'un te glisse : « C'est ${C.auteur} qui t'a eu la place. Évidemment. »`], () => { if (!save.cartes['tequieromucho']) trouverCarte('tequieromucho', ['…tiens ? Sous ton siège, quelque chose brille. Une carte Pokémon ?!']); });
     } else if (id === 'danse') {
@@ -1704,7 +1706,7 @@
     } else {
       $('#scene-title').textContent = '🪩 Club Le 22h36';
       { const pi = (C.bandeSon || []).find(x => x.id === (C.club && C.club.chanson));
-        if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'club' || scAudio) return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); toast(`🎶 ${pi.titre} · ${pi.artiste}`, 3000); } else clubMusic(true); });
+        if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'club' || scAudio) return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); toast(`🎶 ${pi.titre} · ${pi.artiste}`, 3000); } else { clubMusic(true); if (verrou(pi.src)) toast(`🔒 « ${pi.titre} » se débloque ${DATE1}`, 3500); } });
         else clubMusic(true); }
       add('💬 Parler à Ethan', parlerEthan);
       add('💃 Danser', (e) => { scene.danse = !scene.danse; e.target.textContent = scene.danse ? '🛑 Arrêter de danser' : '💃 Danser'; if (scene.danse) { ach('danse'); sfx('success'); if (!save.cartes['mon-bebew']) setTimeout(() => { if (scene && scene.danse) trouverCarte('mon-bebew', ['En dansant, tu glisses sur un truc… une carte Pokémon, au milieu de la piste 💃']); }, 2500); } }, 'pink');
@@ -1731,7 +1733,7 @@
     if (scAudio || !scene) return; const pi = (C.bandeSon || []).find(x => x.id === (C.salleDanse && C.salleDanse.chanson));
     const repli = () => { if (scene && scene.id === 'danse' && !scAudio) { clubMusic(true); if (DEV.on && pi) toast('🎵 ajoute ' + pi.src); } };
     if (!pi || !pi.src) return repli();
-    fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'danse') return; if (!u) return repli(); scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); toast(`🎶 ${pi.titre} · ${pi.artiste}`, 3500); });
+    fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'danse') return; if (!u) { if (verrou(pi.src)) toast(`🔒 « ${pi.titre} » se débloque ${DATE1}`, 3500); return repli(); } scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); toast(`🎶 ${pi.titre} · ${pi.artiste}`, 3500); });
   }
   function danseQ() {
     if (!scene || scene.id !== 'danse' || scene.etat !== 'duo') return; const D = C.salleDanse || {};
@@ -2034,7 +2036,7 @@
     const items = (C.bandeSon || []).filter(x => x.src && !x.pasBlindTest && x.id !== C.musiqueFond);
     Promise.all(items.map(pi => fichierDispo(pi.src).then(u => u ? Object.assign({ u }, pi) : null))).then(list => {
       const ok = list.filter(Boolean);
-      if (ok.length < 2) { openModal(`<h2>🎧 Blind test</h2><div class="riddle-q">Il faut au moins 2 chansons pour jouer… ${C.auteur} les ajoute bientôt 🎵</div>${DEV.on ? `<div class="riddle-dev">🛠️ dossier musiques/fond/ : ${esc(items.map(x => x.src.split('/').pop()).join(', '))}</div>` : ''}<div class="row"><button class="pbtn" id="bt-x">OK</button></div>`); $('#bt-x').onclick = closeModal; return; }
+      if (ok.length < 2) { openModal(`<h2>🎧 Blind test</h2><div class="riddle-q">${items.some(x => verrou(x.src)) ? `🔒 Les chansons du blind test se débloquent ${DATE1}. Reviens à ce moment-là 🎵` : `Il faut au moins 2 chansons pour jouer… ${C.auteur} les ajoute bientôt 🎵`}</div>${DEV.on ? `<div class="riddle-dev">🛠️ dossier musiques/fond/ : ${esc(items.map(x => x.src.split('/').pop()).join(', '))}</div>` : ''}<div class="row"><button class="pbtn" id="bt-x">OK</button></div>`); $('#bt-x').onclick = closeModal; return; }
       if (scAudio) scAudio.pause();
       const rounds = ok.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(5, ok.length)); let i = 0, score = 0, a = null;
       const end = () => { if (a) a.pause(); if (scAudio) scAudio.play().catch(() => {}); };
@@ -2060,10 +2062,11 @@
       return COF && !COF.pret(c.maison) ? COF.ouvrir(c.maison).then(go) : Promise.resolve().then(go); }
     return resolveSrc(c.src);
   }
+  const carteDos = (c) => `<div class="carte-dos"><div class="cd-logo">🃏</div><b>${esc(c.nom)}</b><span>🔒 Ta carte est bien dans ta collection.<br>Elle se révélera ${DATE1} ✨</span></div>`;
   function montrerCarte(c, nouvelle) {
     openModal(`<h2>🃏 ${nouvelle ? 'Nouvelle carte !' : esc(c.nom)}</h2><div class="carte-big"><div class="carte-shine"></div></div>${nouvelle ? `<div class="riddle-q">Carte « ${esc(c.nom)} » ajoutée à ta collection (${Object.keys(save.cartes).length}/${C.cartes.length}) · regarde dans ton sac 🎒</div>` : ''}<div class="row"><button class="pbtn pink" id="ca-x">Trop bien</button></div>`);
     const box = document.querySelector('.carte-big');
-    carteSrc(c).then(u => { const im = new Image(); im.src = u; im.alt = c.nom; box.prepend(im); }, () => box.insertAdjacentHTML('afterbegin', `<div class="ph-missing">🃏 ${esc(c.nom)}</div>`));
+    carteSrc(c).then(u => { const im = new Image(); im.src = u; im.alt = c.nom; box.prepend(im); }, () => box.insertAdjacentHTML('afterbegin', carteDos(c)));
     $('#ca-x').onclick = closeModal;
   }
   function trouverCarte(id, intro) {
@@ -2161,7 +2164,7 @@
   function gagnerSharkai() {
     const pe = (C.fete && C.fete.peluche) || { nom: 'Sharkai' }; save.sharkai = Date.now(); persist(); ach('sharkai'); spawnSharkai(); startGlobalFx('feux', 5000);
     openModal(`<h2>🦈 ${esc(pe.nom)} !</h2><div class="sharkai-photo"></div><div class="riddle-q">${esc(pe.texte || '')}</div><div class="row"><button class="pbtn pink" id="sh-x">Je l'adore 🦈</button></div>`);
-    resolveSrc(pe.photo).then(u => { const im = new Image(); im.src = u; im.onerror = () => im.remove(); $('.sharkai-photo') && $('.sharkai-photo').appendChild(im); }, () => {});
+    resolveSrc(pe.photo).then(u => { const im = new Image(); im.src = u; im.onerror = () => im.remove(); $('.sharkai-photo') && $('.sharkai-photo').appendChild(im); }, () => { if (verrou(pe.photo) && $('.sharkai-photo')) $('.sharkai-photo').innerHTML = `<div class="riddle-q">🔒 Sa photo se révélera ${DATE1} 📸</div>`; });
     $('#sh-x').onclick = closeModal;
   }
 
