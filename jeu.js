@@ -211,6 +211,8 @@
   place('billboard', 67, 2, 6, 4, true); place('pine', 75, 2, 1, 2, true); place('pine', 77, 4, 1, 2, true); place('pine', 66, 44, 1, 2, true);
   [[67, 21], [76, 21], [66, 38], [77, 38], [68, 46], [74, 47], [77, 50]].forEach(([x, y]) => place('pine', x, y, 1, 2, true));
   place('roue', 80, 1, 6, 7, true); place('manege', 89, 2, 6, 5, true);
+  place('chapiteau', 89, 7, 5, 4, true); for (let j = 7; j < 11; j++) for (let i = 89; i < 94; i++) things[I(i, j)] = { type: 'sign', s: { txt: () => ['🎪 LE GRAND CHAPITEAU', 'Ce soir : les rats acrobates de Ratounet, le chat-requin volant et Georgie l\'hippopotame équilibriste.', 'Complet. (Georgie a pris toutes les places.)'] } };
+  place('ballons', 82, 8, 3, 2, true); place('pilier', 85, 23, 1, 1, true); place('pilier', 88, 23, 1, 1, true);
   const STANDS = [[80, 13], [83, 13], [89, 13], [92, 13]];
   STANDS.forEach(([x, y], k) => { place('stand', x, y, 3, 2, true, { k }); for (let j = y; j < y + 2; j++) for (let i = x; i < x + 3; i++) things[I(i, j)] = { type: 'bouffe', k }; });
   [[94, 8], [80, 9]].forEach(([x, y]) => place('lamp', x, y, 1, 1, true));
@@ -227,7 +229,7 @@
   ];
   signs.push({ x: 69, y: 20, txt: () => ['🎤 SALLE DE CONCERT DE RATVILLE', `Ce soir : ${(C.concert && C.concert.artiste) || 'Billie Eilish'} 🖤 Complet. Mais pour toi il reste une place.`, 'Entre par la grande porte.'] });
   signs.push({ x: 69, y: 37, txt: () => ['🪩 CLUB LE 22H36', 'Ouvert toute la nuit. Dress code : être sucrée.', 'Videur : « Toi tu rentres. T\'es sur la liste de ' + C.auteur + '. »'] });
-  signs.push({ x: 85, y: 22, txt: () => ['🎡 FÊTE FORAINE DE RATVILLE', 'Grande roue, manège, barbe à papa… et deux stands de jeux.', '🏇 Course de chevaux + 🎯 Carabine : gagne aux DEUX pour remporter la GROSSE PELUCHE 🦈'] });
+  signs.push({ x: 85, y: 22, txt: () => ['🎡 FÊTE FORAINE DE RATVILLE', 'Grande roue, manège, barbe à papa… et deux stands de jeux.', '🏇 Course de chevaux : la GROSSE PELUCHE 🦈 à gagner. 🎯 Carabine : un lot très rare…'] });
   signs.push({ x: 85, y: 37, txt: () => ['🎬 CINÉMA DE RATVILLE', 'À l\'affiche : « La Femme de ménage » et « L\'HOTISTE » (un film à se glacer le sang).'] });
   signs.push({ x: 84, y: 51, txt: () => ['💃 LA MAISON DE LA DANSE', 'Une seule personne à l\'intérieur. Elle t\'attend.', 'Tenue correcte exigée : ton plus beau sourire.'] });
   signs.push({ x: 11, y: 46, txt: () => ['🍎🥭 LE VERGER DE RATVILLE', 'Pommes, litchis et mangues. Oui, en plein hiver. C\'est magique, cherche pas.', 'Approche-toi d\'un arbre et appuie sur Espace pour cueillir.'] });
@@ -265,7 +267,7 @@
   if (SP.juliette) npcs.push({ kind: 'human', sp: 'juliette', name: SP.juliette.nom, x: 53, y: 3, home: [51, 2, 10, 4], palObj: spPal('#5a3a22', '#f2c6a0', '#1d4fa0', '#ffffff', '#1d4fa0'), ballon: true });
   if (SP.manok) npcs.push({ kind: 'human', sp: 'manok', name: SP.manok.nom, x: 58, y: 8, home: [48, 8, 14, 2], palObj: spPal('#1a1a1a', '#d9a57a', '#2a2a2a', '#ffd65a', '#3a3a3a') });
   if (SP.emma) npcs.push({ kind: 'human', sp: 'emma', name: SP.emma.nom, x: 20, y: 25, home: [3, 25, 43, 2], palObj: spPal('#c98a3a', '#f6d2b5', '#f2a6c4', '#ffffff', '#5b8fd6') });
-  if (SP.elena) npcs.push({ kind: 'human', sp: 'elena', name: SP.elena.nom, x: 30, y: 17, home: [3, 17, 43, 2], palObj: spPal('#2a1a10', '#f2c6a0', '#e0435a', '#ffd65a', '#2a2a5a') });
+  if (SP.elena) npcs.push({ kind: 'human', sp: 'elena', name: SP.elena.nom, x: 30, y: 17, home: [3, 17, 43, 2], palObj: spPal('#111111', '#f6d2b5', '#e0435a', '#ffd65a', '#2a2a5a'), court: true });
   if (SP.anouk) npcs.push({ kind: 'human', sp: 'anouk', name: SP.anouk.nom, x: 14, y: 9, home: [3, 9, 43, 2], palObj: spPal('#7a4a2e', '#f6d2b5', '#8a6ad1', '#ffffff', '#2a2a5a') });
   if (SP.mimi) npcs.push({ kind: 'human', sp: 'mimi', name: SP.mimi.nom, x: 36, y: 33, home: [3, 33, 43, 2], palObj: spPal('#222', '#f2c6a0', '#f2a6c4', '#ffd65a', '#3a3a3a') });
   if (SP.enzo) npcs.push({ kind: 'human', sp: 'enzo', name: SP.enzo.nom, x: 10, y: 41, home: [3, 41, 43, 2], palObj: spPal('#3b2219', '#d9a57a', '#3fb0b0', '#222', '#2a2a5a') });
@@ -301,7 +303,11 @@
         const r0 = rnd(); if (r0 < 0.03) { f(m, px + 6, py + 6, 3, 3, '#f7a6b8'); f(m, px + 7, py + 5, 1, 1, '#fff'); } else if (r0 < 0.05) { const sx = px + 7, sy = py + 7; f(m, sx - 2, sy, 5, 1, '#f08a3a'); f(m, sx, sy - 2, 1, 5, '#f08a3a'); f(m, sx - 1, sy + 1, 1, 1, '#f08a3a'); f(m, sx + 1, sy + 1, 1, 1, '#f08a3a'); } }
       else if (g === 0) { f(m, px, py, T, T, '#eef4f8'); for (let k = 0; k < 3; k++) f(m, px + rnd() * 15, py + rnd() * 15, 1, 1, '#d5e3ee'); if (rnd() < 0.05) f(m, px + 5, py + 9, 2, 1, '#c8d9e6'); }
       else if (g === 1) { f(m, px, py, T, T, '#e6d5b0'); f(m, px, py + 7, T, 1, '#cdb98f'); f(m, px, py + 15, T, 1, '#cdb98f'); f(m, px + ((y % 2) ? 4 : 12), py, 1, 7, '#cdb98f'); f(m, px + ((y % 2) ? 12 : 4), py + 8, 1, 7, '#cdb98f'); }
-      else if (g === 2) { f(m, px, py, T, T, OCEAN ? '#4fc3d6' : '#a9daf2'); f(m, px + 2 + rnd() * 6, py + 4 + rnd() * 8, 5, 1, '#e2f6ff'); }
+      else if (g === 2 && OCEAN) { const W2 = (i, j) => inMap(i, j) && ground[I(i, j)] === 2; let d = 3; for (let r = 1; r <= 2 && d === 3; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!W2(x + i, y + j)) d = Math.min(d, r - 1);
+        f(m, px, py, T, T, ['#6fdbe6', '#3fbfd8', '#2aa3c8', '#1e88b8'][d]); for (let k = 0; k < 2; k++) f(m, px + rnd() * 12, py + rnd() * 14, 3, 1, d ? '#7fe3f0' : '#bff3ff');
+        if (!W2(x, y - 1)) { f(m, px, py, T, 2, '#f2fdff'); f(m, px + 3, py + 2, 4, 1, '#d8f7ff'); f(m, px + 10, py + 2, 3, 1, '#d8f7ff'); } if (!W2(x, y + 1)) f(m, px, py + T - 2, T, 2, '#e2f9ff');
+        if (!W2(x - 1, y)) f(m, px, py, 2, T, '#f2fdff'); if (!W2(x + 1, y)) f(m, px + T - 2, py, 2, T, '#f2fdff'); }
+      else if (g === 2) { f(m, px, py, T, T, '#a9daf2'); f(m, px + 2 + rnd() * 6, py + 4 + rnd() * 8, 5, 1, '#e2f6ff'); }
       else if (g === 3) { f(m, px, py, T, T, (x + y) % 2 ? '#6fbf73' : '#68b86c'); if (rnd() < .3) f(m, px + rnd() * 14, py + rnd() * 14, 1, 2, '#4f9f55'); }
       else if (g === 4) { f(m, px, py, T, T, '#f2d49b'); for (let k = 0; k < 2; k++) f(m, px + rnd() * 15, py + rnd() * 15, 1, 1, '#d9b877'); }
     }
@@ -338,7 +344,7 @@
       case 'lamp': f(m, px + 7, py + 5, 2, 11, '#3c3c4a'); f(m, px + 5, py + 1, 6, 5, '#3c3c4a'); f(m, px + 6, py + 2, 4, 3, '#ffe38a'); f(m, px + 5, py + 0, 6, 1, '#fff'); break;
       case 'bench': f(m, px + 2, py + 6, 28, 3, '#a0683a'); f(m, px + 2, py + 10, 28, 3, '#a0683a'); f(m, px + 4, py + 13, 2, 3, '#5a3a22'); f(m, px + 26, py + 13, 2, 3, '#5a3a22'); if (!OCEAN) f(m, px + 2, py + 5, 28, 1, '#fff'); break;
       case 'gift': f(m, px + 3, py + 6, 10, 9, '#e0435a'); f(m, px + 7, py + 6, 2, 9, '#ffd65a'); f(m, px + 3, py + 9, 10, 2, '#ffd65a'); f(m, px + 5, py + 3, 2, 3, '#ffd65a'); f(m, px + 9, py + 3, 2, 3, '#ffd65a'); break;
-      case 'bush': if (OCEAN && o.border) { f(m, px, py, T, T, '#3aa9c9'); f(m, px, py + ((o.x + o.y) % 2) * 5 + 3, T, 2, '#bff3ff'); f(m, px + 4, py + 11, 6, 1, '#8fdcf0'); break; }
+      case 'bush': if (OCEAN && o.border) { f(m, px, py, T, T, '#1e88b8'); f(m, px, py + 4, T, 5, '#2aa3c8'); f(m, px + ((o.x * 5) % 9), py + ((o.x + o.y) % 2) * 6 + 3, 6, 1, '#7fe3f0'); break; }
         disc(m, px + 8, py + 9, 6, '#2f7d4e'); disc(m, px + 7, py + 8, 4, '#3f8f5a'); if (!OCEAN) { f(m, px + 4, py + 3, 8, 2, '#fff'); f(m, px + 3, py + 4, 2, 1, '#fff'); } break;
       case 'roue': f(m, px + 46, py + 48, 4, 62, '#5a5a6a'); f(m, px + 30, py + 106, 36, 6, '#5a5a6a'); f(m, px + 20, py + 100, 56, 6, '#7a7a8a'); break;
       case 'manege': f(m, px + 4, py + 56, 88, 22, '#e0435a'); f(m, px + 4, py + 62, 88, 4, '#ffd65a'); f(m, px + 46, py + 14, 4, 46, '#d8b04a'); break;
@@ -349,7 +355,11 @@
       case 'billboard': f(m, px + 4, py + 40, 3, 24, '#3c3c4a'); f(m, px + 88, py + 40, 3, 24, '#3c3c4a'); f(m, px, py, 96, 44, '#111'); f(m, px + 2, py + 2, 92, 40, '#1b1b1b');
         f(m, px + 4, py + 4, 30, 36, '#2b2b2b'); disc(m, px + 19, py + 16, 7, '#9ae64a'); f(m, px + 12, py + 16, 14, 20, '#1b1b1b'); f(m, px + 11, py + 9, 4, 22, '#9ae64a'); f(m, px + 23, py + 9, 4, 22, '#111'); disc(m, px + 19, py + 18, 4, '#f2d2b5'); f(m, px + 16, py + 17, 2, 1, '#222'); f(m, px + 21, py + 17, 2, 1, '#222');
         m.font = 'bold 9px monospace'; m.fillStyle = '#9ae64a'; m.textAlign = 'left'; m.fillText('BILLIE', px + 40, py + 16); m.fillText('EILISH', px + 40, py + 27); m.font = '6px monospace'; m.fillStyle = '#fff'; m.fillText('LIVE · RATVILLE', px + 38, py + 37); break;
-      case 'pond': for (let k = 0; k < o.w * o.h; k++) {} f(m, px, py, o.w * T, 1, '#7fb6d6'); f(m, px, py + o.h * T - 1, o.w * T, 1, '#7fb6d6'); break;
+      case 'pond': if (!OCEAN) { f(m, px, py, o.w * T, 1, '#7fb6d6'); f(m, px, py + o.h * T - 1, o.w * T, 1, '#7fb6d6'); } break;
+      case 'chapiteau': { const W3 = o.w * T, H3 = o.h * T; for (let k = 0; k < W3 - 4; k += 8) f(m, px + 2 + k, py + 26, 8, H3 - 26, (k / 8) % 2 ? '#fff' : '#d8342c'); f(m, px + 2, py + H3 - 2, W3 - 4, 2, '#7a1a1a');
+        for (let j = 0; j < 26; j++) { const hw = Math.round((j / 26) * (W3 / 2 - 1)); for (let i = -hw; i < hw; i++) f(m, px + W3 / 2 + i, py + 2 + j, 1, 1, (Math.floor((i + 40) / (3 + j / 4))) % 2 ? '#fff' : '#d8342c'); } f(m, px + 2, py + 27, W3 - 4, 2, '#ffd65a');
+        f(m, px + W3 / 2 - 1, py - 8, 2, 12, '#5a3a22'); f(m, px + W3 / 2 + 1, py - 8, 8, 5, '#5ad1ff'); for (let j = 0; j < 22; j++) { const hw = Math.round(j / 2); f(m, px + W3 / 2 - hw, py + H3 - 22 + j, hw * 2, 1, '#2a0a10'); } f(m, px + W3 / 2 - 12, py + H3 - 24, 6, 6, '#ffd65a'); f(m, px + W3 / 2 + 6, py + H3 - 24, 6, 6, '#ffd65a'); break; }
+      case 'ballons': f(m, px + 6, py + 14, 36, 14, '#5ad1ff'); f(m, px + 6, py + 14, 36, 3, '#fff'); f(m, px + 8, py + 26, 6, 6, '#333'); f(m, px + 34, py + 26, 6, 6, '#333'); disc(m, px + 11, py + 29, 2, '#888'); disc(m, px + 37, py + 29, 2, '#888'); f(m, px + 22, py + 6, 2, 8, '#888'); break;
       case 'sign': f(m, px + 7, py + 8, 2, 8, '#6b4226'); f(m, px + 1, py + 2, 14, 8, '#5a3a22'); f(m, px + 2, py + 3, 12, 6, '#c99a5e'); f(m, px + 4, py + 5, 8, 1, '#5a3a22'); f(m, px + 4, py + 7, 5, 1, '#5a3a22'); break;
       case 'goal': f(m, px + 4, py, 8, 32, '#fff'); f(m, px + 6, py + 2, 4, 28, '#cfe3d0'); for (let k = 4; k < 30; k += 4) f(m, px + 6, py + k, 4, 1, '#fff'); break;
       case 'line': if (o.dir === 'h') f(m, px, py + 7, T, 2, '#fff'); else f(m, px + 7, py, 2, o.h * T, '#fff'); if (o.dir === 'v') { m.strokeStyle = '#fff'; m.lineWidth = 2; m.beginPath(); m.arc(px + 8, py + 32, 14, 0, Math.PI * 2); m.stroke(); } break;
@@ -418,14 +428,29 @@
       [[x0 + 10, y0 + 50], [x0 + W - 36, y0 + 50]].forEach(([px, py]) => { f(c, px - 1, py - 1, 28, 38, outl); f(c, px, py, 26, 36, '#111'); disc(c, px + 13, py + 13, 7, '#9ae64a'); disc(c, px + 13, py + 14, 4, '#f2d2b5'); f(c, px + 4, py + 26, 18, 2, '#e0435a'); f(c, px + 4, py + 30, 12, 2, '#fff'); });
       b.lights = []; for (let k = x0 + 18; k < x0 + W - 16; k += 6) { b.lights.push([k, y0 + 15]); b.lights.push([k, y0 + 38]); }
     } else if (b.id === 'cinema') {
-      f(c, x0, y0 + 8, W, H - 8, outl); f(c, x0 + 2, y0 + 10, W - 4, H - 12, '#8a1f2a'); for (let k = x0 + 8; k < x0 + W - 6; k += 12) f(c, k, y0 + 48, 3, H - 52, '#a8323e');
-      f(c, x0 - 3, y0, W + 6, 12, outl); f(c, x0 - 1, y0 + 2, W + 2, 8, OCEAN ? '#3aa9c9' : '#e8eef5');
-      f(c, x0 + 30, y0 + 12, W - 60, 16, '#111'); c.font = 'bold 9px monospace'; c.textAlign = 'center'; c.fillStyle = '#ffd65a'; c.fillText('CINÉMA', x0 + W / 2, y0 + 24);
-      const poster = (px, py, a, bcol, t1, t2) => { f(c, px - 2, py - 2, 32, 46, '#d8b04a'); f(c, px, py, 28, 42, bcol); a(px, py); c.font = 'bold 5px monospace'; c.fillStyle = '#fff'; c.fillText(t1, px + 14, py + 34); if (t2) c.fillText(t2, px + 14, py + 40); };
-      poster(x0 + 8, y0 + 34, (px, py) => { disc(c, px + 14, py + 14, 7, '#e8e8f0'); f(c, px + 8, py + 18, 12, 10, '#e8e8f0'); f(c, px + 11, py + 12, 2, 2, '#222'); f(c, px + 16, py + 12, 2, 2, '#222'); }, '#1c2a4a', 'FEMME DE', 'MÉNAGE');
-      poster(x0 + W - 36, y0 + 34, (px, py) => { f(c, px, py, 9, 42, '#0f1a12'); for (let k = 0; k < 42; k += 3) f(c, px + 8 + (k % 6 ? 1 : 0), py + k, 2, 3, '#fff'); disc(c, px + 19, py + 14, 7, '#c98a6a'); f(c, px + 15, py + 12, 3, 2, '#222'); f(c, px + 21, py + 12, 3, 2, '#222'); f(c, px + 16, py + 18, 6, 1, '#fff'); }, '#151515', "L'HOTISTE", '');
-      const dx = x0 + W / 2 - 14, dy = y0 + H - 30; f(c, dx - 2, dy - 2, 32, 32, outl); f(c, dx, dy, 13, 30, '#3a0a10'); f(c, dx + 15, dy, 13, 30, '#3a0a10'); f(c, dx + 10, dy + 14, 2, 4, '#ffd65a'); f(c, dx + 16, dy + 14, 2, 4, '#ffd65a');
-      b.lights = []; for (let k = x0 + 30; k < x0 + W - 28; k += 5) { b.lights.push([k, y0 + 11]); b.lights.push([k, y0 + 28]); }
+      const gold = '#d8b04a', red = '#8a1f2a', cream = '#f3e6c8', cx0 = x0 + W / 2;
+      f(c, x0, y0 + 6, W, H - 6, outl); f(c, x0 + 2, y0 + 8, W - 4, H - 10, cream);
+      for (let j = y0 + 46; j < y0 + H - 2; j += 8) f(c, x0 + 2, j, W - 4, 1, '#e4d2ac');
+      [x0 + 2, x0 + W - 14, cx0 - 50, cx0 + 38].forEach(px => { f(c, px, y0 + 8, 12, H - 10, red); f(c, px + 2, y0 + 8, 2, H - 10, '#a8323e'); f(c, px + 5, y0 + 8, 1, H - 10, gold); f(c, px - 1, y0 + H - 8, 14, 6, '#5a1018'); });
+      f(c, x0 - 4, y0, W + 8, 8, outl); f(c, x0 - 2, y0 + 2, W + 4, 4, gold); f(c, x0 - 2, y0 + 6, W + 4, 2, '#5a3a10');
+      if (!OCEAN) f(c, x0 - 2, y0 - 1, W + 4, 2, '#ffffff');
+      for (let k = 0; k < 4; k++) f(c, cx0 - 26 + k * 6, y0 - 2 - k * 3, 52 - k * 12, 3, k % 2 ? gold : red);
+      const mx = x0 + 18, my = y0 + 12, mw = W - 36, mh = 30;
+      f(c, mx - 3, my - 3, mw + 6, mh + 6, outl); f(c, mx - 1, my - 1, mw + 2, mh + 2, red); f(c, mx + 4, my + 4, mw - 8, mh - 8, '#fffaf0');
+      c.font = 'bold 7px monospace'; c.textAlign = 'center'; c.fillStyle = '#111'; c.fillText('LA FEMME DE MÉNAGE', cx0, my + 14); c.fillStyle = '#c0101a'; c.fillText("★ L'HOTISTE ★", cx0, my + 23);
+      b.lights = []; for (let k = mx; k <= mx + mw - 2; k += 6) { b.lights.push([k, my - 1]); b.lights.push([k, my + mh - 1]); } for (let k = my + 5; k < my + mh - 2; k += 6) { b.lights.push([mx - 1, k]); b.lights.push([mx + mw - 1, k]); }
+      const bx = x0 + W - 34, by = y0 - 40; f(c, bx, by, 20, 50, outl); f(c, bx + 2, by + 2, 16, 46, red); c.font = 'bold 8px monospace'; c.fillStyle = '#ffd65a'; ['C', 'I', 'N', 'É'].forEach((l, k) => c.fillText(l, bx + 10, by + 12 + k * 10));
+      for (let k = by + 3; k < by + 48; k += 5) { b.lights.push([bx, k]); b.lights.push([bx + 18, k]); }
+      b.lights.forEach(([lx, ly]) => f(c, lx, ly, 2, 2, '#7a5a20'));
+      b.posters = [];
+      [[x0 + 18, y0 + 50], [x0 + W - 54, y0 + 50]].forEach(([px, py], k) => { f(c, px - 3, py - 3, 42, 62, outl); f(c, px - 2, py - 2, 40, 60, gold); f(c, px, py, 36, 56, k ? '#151515' : '#d9b23a');
+        if (k) { f(c, px, py, 12, 56, '#0f1a12'); for (let q = 0; q < 56; q += 4) f(c, px + 11 + (q % 8 ? 1 : 0), py + q, 3, 4, '#eee'); disc(c, px + 25, py + 24, 9, '#c98a6a'); f(c, px + 19, py + 21, 4, 2, '#222'); f(c, px + 27, py + 21, 4, 2, '#222'); f(c, px + 21, py + 29, 8, 2, '#fff'); c.font = 'bold 5px monospace'; c.fillStyle = '#fff'; c.fillText("L'HOTISTE", px + 18, py + 50); }
+        else { disc(c, px + 11, py + 22, 8, '#e0b080'); disc(c, px + 25, py + 22, 8, '#f2d27a'); f(c, px + 16, py + 30, 4, 10, '#2a4a8a'); c.font = 'bold 5px monospace'; c.fillStyle = '#ffef5a'; c.fillText('FEMME DE', px + 18, py + 46); c.fillText('MÉNAGE', px + 18, py + 52); }
+        b.posters.push({ x: px, y: py, w: 36, h: 56 }); });
+      const tx = cx0 - 16, ty = y0 + 50; f(c, tx - 2, ty - 2, 36, 32, outl); f(c, tx, ty, 32, 28, '#a8323e'); f(c, tx + 4, ty + 4, 24, 13, '#7fd6e8'); f(c, tx + 6, ty + 5, 5, 11, '#bff3ff'); f(c, tx + 2, ty + 18, 28, 2, gold); c.font = 'bold 5px monospace'; c.fillStyle = '#ffd65a'; c.fillText('TICKETS', cx0, ty + 26);
+      const dx = cx0 - 20, dy = y0 + H - 36; f(c, dx - 2, dy - 2, 44, 38, outl); f(c, dx, dy, 19, 36, '#3a0a10'); f(c, dx + 21, dy, 19, 36, '#3a0a10'); f(c, dx + 3, dy + 3, 13, 20, '#7fd6e8'); f(c, dx + 24, dy + 3, 13, 20, '#7fd6e8'); f(c, dx + 4, dy + 4, 3, 18, '#d8f6ff'); f(c, dx + 25, dy + 4, 3, 18, '#d8f6ff'); f(c, dx + 15, dy + 25, 2, 6, gold); f(c, dx + 23, dy + 25, 2, 6, gold);
+      f(c, cx0 - 14, y0 + H, 28, 64, '#b01e2e'); f(c, cx0 - 14, y0 + H, 2, 64, gold); f(c, cx0 + 12, y0 + H, 2, 64, gold); for (let k = 0; k < 64; k += 8) f(c, cx0 - 12, y0 + H + k, 24, 1, '#9a1424');
+      [cx0 - 24, cx0 + 21].forEach(px => { for (let k = 0; k < 3; k++) { f(c, px, y0 + H + 6 + k * 20, 3, 11, gold); disc(c, px + 1, y0 + H + 5 + k * 20, 2, '#ffd65a'); } f(c, px + 1, y0 + H + 10, 1, 42, '#c0392b'); f(c, px + 2, y0 + H + 10, 1, 42, '#8a1f2a'); });
     } else if (b.id === 'danse') {
       f(c, x0, y0 + 10, W, H - 10, outl); f(c, x0 + 2, y0 + 12, W - 4, H - 14, '#f3d9e4'); for (let k = x0 + 6; k < x0 + W - 4; k += 8) f(c, k, y0 + 14, 1, H - 18, '#e8c3d3');
       for (let k = 0; k < W + 8; k += 8) { f(c, x0 - 4 + k, y0, 8, 12, (k / 8) % 2 ? '#fff' : '#c2185b'); } f(c, x0 - 4, y0 + 11, W + 8, 2, outl);
@@ -445,15 +470,24 @@
       f(c, x0 + 4, y0 + 36, W - 8, 8, '#a0683a'); c.font = 'bold 6px monospace'; c.textAlign = 'center'; c.fillStyle = '#4a3328'; c.fillText(cheval ? 'COURSE DE CHEVAUX' : 'CARABINE', x0 + W / 2, y0 + 42);
       b.lights = [[x0 + 2, y0 + 14], [x0 + W - 4, y0 + 14]];
     } else {
-      f(c, x0, y0 + 6, W, H - 6, outl); f(c, x0 + 2, y0 + 8, W - 4, H - 10, '#15101c'); for (let k = y0 + 14; k < y0 + H - 4; k += 8) f(c, x0 + 2, k, W - 4, 1, '#221a2c');
+      const cx0 = x0 + W / 2;
+      f(c, x0, y0 + 6, W, H - 6, outl); f(c, x0 + 2, y0 + 8, W - 4, H - 10, '#1c1426');
+      for (let j = y0 + 10, r = 0; j < y0 + H - 2; j += 6, r++) { f(c, x0 + 2, j, W - 4, 1, '#2a1f38'); for (let i = x0 + 2 + (r % 2) * 8; i < x0 + W - 2; i += 16) f(c, i, j, 1, 6, '#2a1f38'); }
       f(c, x0 - 2, y0, W + 4, 8, outl); f(c, x0, y0 + 2, W, 4, OCEAN ? '#3aa9c9' : '#e8eef5');
-      f(c, x0 + 16, y0 + 14, W - 32, 26, '#0b0710'); c.font = 'bold 10px monospace'; c.textAlign = 'center'; c.fillStyle = '#ff4fa3'; c.fillText('LE 22H36', x0 + W / 2, y0 + 26); c.font = 'bold 7px monospace'; c.fillStyle = '#5ad1ff'; c.fillText('· CLUB ·', x0 + W / 2, y0 + 36);
-      const dx = x0 + W / 2 - 12, dy = y0 + H - 30; f(c, dx - 2, dy - 2, 28, 32, '#ff4fa3'); f(c, dx, dy, 24, 30, '#2a0f24'); f(c, dx + 11, dy, 2, 30, '#ff4fa3');
-      [dx - 14, dx + 34].forEach(px => { f(c, px, y0 + H - 12, 3, 12, '#d8b04a'); disc(c, px + 1, y0 + H - 13, 2, '#ffd65a'); }); f(c, dx - 12, y0 + H - 9, 10, 2, '#c0392b'); f(c, dx + 26, y0 + H - 9, 10, 2, '#c0392b');
-      b.lights = [[x0 + 14, y0 + 12], [x0 + W - 16, y0 + 12], [x0 + 14, y0 + 40], [x0 + W - 16, y0 + 40]];
+      f(c, x0 + 8, y0 - 6, 10, 8, '#2a2a34'); f(c, x0 + W - 18, y0 - 6, 10, 8, '#2a2a34'); disc(c, x0 + 13, y0 - 2, 3, '#111'); disc(c, x0 + W - 13, y0 - 2, 3, '#111');
+      f(c, x0 + 18, y0 + 12, W - 36, 32, '#0b0710'); f(c, x0 + 17, y0 + 11, W - 34, 1, '#3a1a3a'); f(c, x0 + 17, y0 + 44, W - 34, 1, '#3a1a3a');
+      c.font = 'bold 12px monospace'; c.textAlign = 'center'; c.fillStyle = '#4a1630'; c.fillText('LE 22H36', cx0, y0 + 30); c.font = 'bold 6px monospace'; c.fillStyle = '#163a4a'; c.fillText('· CLUB · OPEN ·', cx0, y0 + 40);
+      b.neon = { x: cx0, y: y0 + 30 };
+      b.wins = [[x0 + 12, y0 + 52], [x0 + W - 32, y0 + 52]]; b.wins.forEach(([wx, wy]) => { f(c, wx - 2, wy - 2, 24, 26, outl); f(c, wx, wy, 20, 22, '#3a1450'); });
+      const dx = cx0 - 14, dy = y0 + H - 36; f(c, dx - 3, dy - 3, 34, 39, '#ff4fa3'); f(c, dx - 1, dy - 1, 30, 37, outl); f(c, dx, dy, 28, 36, '#120812'); f(c, dx + 13, dy, 2, 36, '#2a1a2a'); f(c, dx + 10, dy + 18, 2, 4, '#d8b04a'); f(c, dx + 16, dy + 18, 2, 4, '#d8b04a');
+      const vx = dx - 22, vy = y0 + H - 30; f(c, vx, vy + 8, 14, 22, '#0a0a0a'); f(c, vx - 2, vy + 10, 3, 12, '#0a0a0a'); f(c, vx + 13, vy + 10, 3, 12, '#0a0a0a'); disc(c, vx + 7, vy + 4, 5, '#7a4a2e'); f(c, vx + 3, vy + 3, 9, 2, '#000'); f(c, vx + 4, vy + 12, 6, 1, '#ff4fa3');
+      f(c, cx0 - 14, y0 + H, 28, 64, '#5a0f3a'); f(c, cx0 - 14, y0 + H, 2, 64, '#d8b04a'); f(c, cx0 + 12, y0 + H, 2, 64, '#d8b04a'); for (let k = 0; k < 64; k += 8) f(c, cx0 - 12, y0 + H + k, 24, 1, '#4a0a30');
+      [cx0 - 24, cx0 + 21].forEach(px => { for (let k = 0; k < 3; k++) { f(c, px, y0 + H + 6 + k * 20, 3, 11, '#d8b04a'); disc(c, px + 1, y0 + H + 5 + k * 20, 2, '#ffd65a'); } f(c, px + 1, y0 + H + 10, 1, 42, '#c0392b'); f(c, px + 2, y0 + H + 10, 1, 42, '#8a1f2a'); });
+      b.lights = []; for (let k = x0 + 18; k < x0 + W - 18; k += 6) { b.lights.push([k, y0 + 10]); b.lights.push([k, y0 + 45]); }
     }
   }
-  function bakeMap() { m.clearRect(0, 0, mapCv.width, mapCv.height); const sd = seed; seed = 4242; drawGround(); objs.forEach(drawObj); houses.forEach(h => drawHouse(m, h)); BLDG.forEach(b => drawBldg(m, b)); seed = sd; }
+  function confettis() { for (let y = 1; y < 23; y++) for (let x = 80; x < 95; x++) if (ground[I(x, y)] === 3 && !solid[I(x, y)]) for (let k = 0; k < 3; k++) if (rnd() < 0.5) f(m, x * T + rnd() * 15, y * T + rnd() * 15, 1, 1, ['#ff5a8a', '#ffd65a', '#5ad1ff', '#ffffff', '#b98aff'][rnd() * 5 | 0]); }
+  function bakeMap() { m.clearRect(0, 0, mapCv.width, mapCv.height); const sd = seed; seed = 4242; drawGround(); confettis(); objs.forEach(drawObj); houses.forEach(h => drawHouse(m, h)); BLDG.forEach(b => drawBldg(m, b)); seed = sd; }
   bakeMap();
   // fleurs du 26 février
   const FLOWERS = [];
@@ -579,9 +613,10 @@
     ['danse', '💃', 'Reine de la piste', 'Danser au 22h36'],
     ['blindtest', '🎧', 'Oreille d\'or', 'Gagner le blind test'],
     ['fin', '💋', 'Pour toujours', 'Voir la fin de l\'histoire'],
-    ['sharkai', '🦈', 'Reine de la fête', 'Gagner la grosse peluche à la fête foraine'],
+    ['sharkai', '🦈', 'Reine de la fête', 'Gagner la grosse peluche à la course de chevaux'],
     ['cartes', '🃏', 'Attrapez-les toutes', 'Trouver les 6 cartes Pokémon'],
     ['cinephile', '🎬', 'Cinéphile', 'Voir la bande-annonce de L\'HOTISTE en entier'],
+    ['ethan', '😡', 'Je note', 'Dire oui à Ethan au club (oups)'],
     ['baile', '🕺', 'Baile inolvidable', 'Danser avec Meïssou dans la maison de la danse'],
     ['jalouse', '😤', 'Même pas jalouse', 'Entendre tous les prétendants de Meïssou'],
   ];
@@ -804,11 +839,12 @@
           fxParts.push({ x, y, vx, vy, l: 80 + Math.random() * 20, col: i % 3 ? col : col2, sz: 3, spark: true }); }
         for (let i = 0; i < 12; i++) fxParts.push({ x: x + (Math.random() - .5) * 6, y: fxCv.height, vx: (Math.random() - .5) * .4, vy: -(fxCv.height - y) / 40, l: 40, col: '#fff7c0', sz: 2 });
       }
+      if (fxOn === 'pluiecoeurs' && t % 2 === 1) for (let k = 0; k < 3; k++) fxParts.push({ x: Math.random() * fxCv.width, y: -20, vx: (Math.random() - .5) * 1.2, vy: 2 + Math.random() * 3, l: 400, col: ['#ff8fb8', '#ff3d7f', '#ffd0e4', '#e0435a', '#ffffff'][Math.random() * 5 | 0], heart: true, sz: 2 + (Math.random() * 4 | 0) });
       if (fxOn === 'coeurs' && t % 12 === 1) fxParts.push({ x: Math.random() * fxCv.width, y: fxCv.height + 10, vx: (Math.random() - .5) * .6, vy: -1 - Math.random(), l: 600, col: '#ff8fb8', heart: true, sz: 3 });
       fxParts.forEach(p => { p.x += p.vx; p.y += p.vy; if (!p.heart) { p.vy += 0.04; p.vx *= .985; } p.l--;
         fxC.globalAlpha = Math.min(1, p.l / 40);
         if (p.heart) pattern(fxC, HEART, p.x, p.y, { x: p.col }, p.sz); else { fxC.fillStyle = p.col; fxC.fillRect(p.x, p.y, p.sz, p.sz); if (p.spark && Math.random() < .3) fxC.fillRect(p.x - p.vx * 2, p.y - p.vy * 2, 2, 2); } });
-      fxC.globalAlpha = 1; fxParts = fxParts.filter(p => p.l > 0 && p.y > -40);
+      fxC.globalAlpha = 1; fxParts = fxParts.filter(p => p.l > 0 && p.y > -40 && p.y < fxCv.height + 40);
       fxRAF = requestAnimationFrame(tick);
     };
     tick();
@@ -847,7 +883,7 @@
     const A = (id) => !!save.ach[id], nbO = Object.keys(save.opened).length, nbF = (C.feuxCaches && C.feuxCaches.nombre) || 11, nbC = (C.cartes || []).length;
     const tot = Object.values(save.fruits || {}).reduce((a, b) => a + b, 0);
     const side = [
-      ['🦈', 'La grosse peluche', 'Gagner la course de chevaux ET la carabine à la fête foraine', !!save.sharkai, (save.fete.cheval ? 1 : 0) + (save.fete.carabine ? 1 : 0) + '/2'],
+      ['🦈', 'La grosse peluche', 'Gagner la course de chevaux à la fête foraine', !!save.sharkai],
       ['🃏', 'Attrapez-les toutes', 'Trouver les cartes Pokémon cachées partout', Object.keys(save.cartes).length >= nbC, Object.keys(save.cartes).length + '/' + nbC],
       ['🎆', 'Les détails', 'Trouver les feux d\'artifice cachés dans le village', save.feux.length >= nbF, save.feux.length + '/' + nbF],
       ['🕺', 'Une danse inoubliable', 'Entrer dans la maison de la danse et dire oui', A('baile')],
@@ -859,6 +895,7 @@
       ['😤', 'Même pas jalouse', 'Écouter tous ceux qui veulent te voler ta copine', A('jalouse')],
       ['👜', 'Où est Isabella ?', 'Retrouver la maman de Mélina quelque part dans Ratville', !!save.talked['trouve-isabella']],
       ['🩼', 'Où est Cricrou ?', 'Retrouver Cricrou (elle ne va pas bien vite…)', !!save.talked['trouve-cricrou']],
+      ['😡', 'Je note', 'Dire oui à Ethan au club (attention à l\'alarme…)', !!save.ethanOui],
       ['💸', 'Le billet perdu', 'Trouver un billet tombé par terre quelque part dans Ratville', !!save.billet],
       ['🧸', 'Doudou adopté', 'Se faire suivre par Georgie', A('georgie')],
       ['🍎', 'Cueilleuse pro', 'Cueillir 11 fruits', A('cueilleuse'), Math.min(tot, 11) + '/11'],
@@ -976,6 +1013,7 @@
     initAudio();
     if (titleOpen()) return;
     if (dlg && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) { e.preventDefault(); advanceDlg(); return; }
+    if (baOpen() && !dlg) { if (e.code === 'Escape' && baStop) { e.preventDefault(); baStop(); return; } if (e.code === 'ArrowRight' || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); $('#ba-skip').click(); return; } return; }
     if (e.code === 'Escape') { if (!$('#lightbox').classList.contains('hidden')) $('#lightbox').classList.add('hidden'); else if (modalOpen()) closeModal(); else if (bookOpen()) closeBook(); else if (sceneOpen()) closeScene(); return; }
     if (bookOpen() && !curGame) { if (e.code === 'ArrowRight') $('#book-next').click(); if (e.code === 'ArrowLeft') $('#book-prev').click(); return; }
     if (sceneOpen() && scene && scene.id === 'danse' && !dlg && !modalOpen() && (e.key || '').toLowerCase() === 'q') { e.preventDefault(); danseQ(); return; }
@@ -1115,12 +1153,42 @@
       disc(ctx, rx, ry, 4, '#d8b04a');
       const mx = 92 * T, my = 2 * T; f(ctx, mx - 44, my + 8, 88, 10, '#ff7eb6'); for (let k = 0; k < 11; k++) f(ctx, mx - 44 + k * 8, my + 4, 8, 6, k % 2 ? '#fff' : '#e0435a'); f(ctx, mx - 3, my - 6, 6, 10, '#d8b04a');
       for (let k = 0; k < 5; k++) { const a = t / 900 + k * 1.256, hx = mx + Math.cos(a) * 34, hy = my + 40 + Math.sin(a) * 6 + Math.sin(t / 200 + k) * 2; f(ctx, hx, my + 18, 1, hy - my - 18, '#d8b04a'); f(ctx, hx - 5, hy, 10, 5, ['#fff', '#8a5a32', '#f2a6c4', '#5ad1ff', '#ffd65a'][k]); f(ctx, hx + 3, hy - 3, 3, 3, ['#fff', '#8a5a32', '#f2a6c4', '#5ad1ff', '#ffd65a'][k]); } }
+    // fête foraine : guirlandes, fanions, ballons
+    { const COLS = ['#ff5a8a', '#ffd65a', '#5ad1ff', '#7cff9c', '#b98aff'];
+      [[80 * T, 11 * T - 2, 95 * T, 11 * T - 2], [80 * T, 20 * T - 2, 95 * T, 20 * T - 2]].forEach(([ax, ay, bx2, by2], gi) => { ctx.strokeStyle = '#3a3a44'; ctx.lineWidth = 1; ctx.beginPath(); const N = 60;
+        for (let k = 0; k <= N; k++) { const u = k / N, x = ax + (bx2 - ax) * u, y = ay + (by2 - ay) * u + Math.sin(u * Math.PI * 5) ** 2 * 7; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+        for (let k = 0; k <= N; k += 2) { const u = k / N, x = ax + (bx2 - ax) * u, y = ay + (by2 - ay) * u + Math.sin(u * Math.PI * 5) ** 2 * 7; const on = (Math.floor(t / 180) + k / 2 + gi) % 4; f(ctx, x - 1, y + 1, 3, 3, on ? COLS[(k / 2) % 5] : '#555'); } });
+      [3, 6, 15, 17].forEach((ry, gi) => { const y = ry * T - 4, x1 = 85 * T + 8, x2 = 89 * T; for (let x = x1; x < x2; x += 7) { const sw = Math.sin(t / 300 + x / 9) * 1; ctx.fillStyle = COLS[((x - x1) / 7 + gi) % 5]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 6, y); ctx.lineTo(x + 3 + sw, y + 7); ctx.fill(); } f(ctx, x1, y - 1, x2 - x1, 1, '#555'); });
+      for (let k = 0; k < 7; k++) { const bx = 82 * T + 10 + k * 5, by = 8 * T - 16 + Math.sin(t / 500 + k * 1.3) * 3 - (k % 2) * 6; ctx.strokeStyle = '#ddd'; ctx.beginPath(); ctx.moveTo(82 * T + 23, 8 * T + 8); ctx.lineTo(bx + 3, by + 8); ctx.stroke(); disc(ctx, bx + 3, by + 3, 4, COLS[k % 5]); f(ctx, bx + 1, by, 2, 2, '#ffffffaa'); }
+    }
+    // eau animée (thème océan)
+    if (OCEAN) { const x0 = Math.max(0, cam.x / T | 0), y0 = Math.max(0, cam.y / T | 0), x1 = Math.min(MW, x0 + Math.ceil(vw / T) + 2), y1 = Math.min(MH, y0 + Math.ceil(vh / T) + 2);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { if (!(ground[I(x, y)] === 2 || x === 0 || y === 0 || x === MW - 1 || y >= MH - 2)) continue;
+        const ph = t / 650 + x * 0.9 + y * 0.45, wy = y * T + 7 + Math.sin(ph) * 3, wx = x * T + ((t / 60 + y * 5) % 16); ctx.globalAlpha = 0.55; f(ctx, wx - 3, wy, 6, 1, '#e8fbff'); f(ctx, (wx + 8) % 16 + x * T - 2, wy + 5, 4, 1, '#bff3ff'); ctx.globalAlpha = 1;
+        if (((t / 120 | 0) + x * 7 + y * 13) % 53 === 0) { f(ctx, x * T + 8, y * T + 4, 1, 1, '#fff'); f(ctx, x * T + 7, y * T + 5, 3, 1, '#fff'); f(ctx, x * T + 8, y * T + 6, 1, 1, '#fff'); } } }
+    // affiches du cinéma (les vraies, si elles sont lisibles)
+    { const cb = BLDG.find(b => b.id === 'cinema'); if (cb && cb.posters) { chargerAffiches(); ctx.imageSmoothingEnabled = true; cb.posters.forEach((pz, k) => { const im = AFFICHES[k]; if (im) ctx.drawImage(im, pz.x, pz.y, pz.w, pz.h); }); ctx.imageSmoothingEnabled = false;
+        const sh = (t / 18) % 120; ctx.globalAlpha = 0.25; cb.posters.forEach(pz => { if (sh < pz.h) f(ctx, pz.x, pz.y + sh, pz.w, 2, '#fff'); }); ctx.globalAlpha = 1; } }
+    // club : néon qui grésille, fenêtres qui dansent, projecteurs
+    { const cb = BLDG.find(b => b.id === 'club'); if (cb && cb.neon) { const fl = Math.floor(t / 90) % 41, on = !(fl === 0 || fl === 2 || fl === 3);
+        ctx.save(); ctx.textAlign = 'center'; ctx.font = 'bold 12px monospace'; ctx.shadowColor = '#ff4fa3'; ctx.shadowBlur = on ? 6 * scale : 0; ctx.fillStyle = on ? '#ff8fca' : '#5a1a3a'; ctx.fillText('LE 22H36', cb.neon.x, cb.neon.y);
+        ctx.font = 'bold 6px monospace'; ctx.shadowColor = '#5ad1ff'; ctx.shadowBlur = 4 * scale; ctx.fillStyle = '#9fefff'; ctx.fillText('· CLUB · OPEN ·', cb.neon.x, cb.neon.y + 10);
+        ctx.strokeStyle = '#5ad1ff'; ctx.lineWidth = 1; ctx.shadowBlur = 4 * scale; const gx = cb.neon.x - 62, gy = cb.neon.y - 14; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + 10, gy); ctx.lineTo(gx + 5, gy + 7); ctx.closePath(); ctx.moveTo(gx + 5, gy + 7); ctx.lineTo(gx + 5, gy + 13); ctx.moveTo(gx + 2, gy + 13); ctx.lineTo(gx + 8, gy + 13); ctx.stroke();
+        ctx.strokeStyle = '#ffd65a'; ctx.shadowColor = '#ffd65a'; ctx.beginPath(); ctx.arc(cb.neon.x + 58, gy + 6, 6, 0.6, 5.2); ctx.stroke(); ctx.restore();
+        cb.wins.forEach(([wx, wy], k) => { const hue = (t / 20 + k * 120) % 360; ctx.fillStyle = `hsl(${hue},80%,45%)`; ctx.fillRect(wx, wy, 20, 22); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(wx + 2, wy + 2, 3, 8); for (let q = 0; q < 2; q++) { const bob = Math.abs(Math.sin(t / 180 + q * 1.7 + k)) * 2, sx = wx + 5 + q * 8, arm = Math.sin(t / 200 + q + k) > 0; f(ctx, sx, wy + 13 - bob, 4, 9 + bob, '#0b0710'); disc(ctx, sx + 2, wy + 10 - bob, 2, '#0b0710'); f(ctx, arm ? sx + 4 : sx - 1, wy + 6 - bob, 1, 6, '#0b0710'); } f(ctx, wx, wy + 20, 20, 2, '#120812'); });
+        ctx.save(); ctx.globalAlpha = night ? 0.16 : 0.08; [[cb.x * T + 13, cb.y * T - 2, 0], [cb.x * T + cb.w * T - 13, cb.y * T - 2, 2]].forEach(([sx, sy, o]) => { const a = -Math.PI / 2 + Math.sin(t / 1400 + o) * 0.7; ctx.fillStyle = o ? '#5ad1ff' : '#ff4fa3'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a - 0.08) * 220, sy + Math.sin(a - 0.08) * 220); ctx.lineTo(sx + Math.cos(a + 0.08) * 220, sy + Math.sin(a + 0.08) * 220); ctx.fill(); }); ctx.restore(); } }
     // néons du quartier de la nuit
     BLDG.forEach(b => (b.lights || []).forEach(([lx, ly], k) => { if ((Math.floor(t / 200) + k) % 3) f(ctx, lx, ly, 2, 2, b.id === 'club' ? ['#ff4fa3', '#5ad1ff', '#b98aff'][k % 3] : b.id === 'danse' ? ['#ff6fa8', '#ffd65a'][k % 2] : '#ffe27a'); }));
     // entités triées par y
     const ents = npcs.map(n => ({ y: n.py, d: () => drawNpc(n) })).concat([{ y: P.py, d: drawPlayer }]).sort((a, b) => a.y - b.y);
     ents.forEach(e => e.d());
     if (kissT > 0) { kissT--; const a = npcs.find(n => n.fin); if (a) { const kx = (P.px + a.px) / 2 + 8, ky = Math.min(P.py, a.py) - 10 - Math.sin(t / 200) * 2, sc = 2 + (Math.sin(t / 150) > 0 ? 1 : 0); pattern(ctx, HEART, kx - 3.5 * sc, ky - 3 * sc, { x: '#ff3d7f' }, sc); } }
+    { const lx = 85 * T + 4, rx = 88 * T + 4, top = 23 * T - 26, base = 24 * T;
+      [lx, rx].forEach(px => { for (let y = top; y < base; y += 6) f(ctx, px, y, 8, 6, ((y - top) / 6) % 2 ? '#fff' : '#e0435a'); f(ctx, px - 1, top - 2, 10, 3, '#d8b04a'); });
+      f(ctx, lx - 4, top - 16, rx - lx + 16, 16, '#2a0a10'); f(ctx, lx - 3, top - 15, rx - lx + 14, 14, '#e0435a'); f(ctx, lx - 1, top - 13, rx - lx + 10, 10, '#fff3d0');
+      ctx.font = 'bold 6px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#c0101a'; ctx.fillText('FÊTE FORAINE', (lx + rx) / 2 + 4, top - 6); ctx.textAlign = 'left';
+      for (let k = 0; k < 14; k++) { const bx2 = lx - 3 + k * ((rx - lx + 14) / 13), on = (Math.floor(t / 150) + k) % 3; f(ctx, bx2, top - 18, 2, 2, on ? ['#ffd65a', '#ff5a8a', '#5ad1ff'][k % 3] : '#5a4a2a'); }
+      pattern(ctx, HEART, (lx + rx) / 2 + 1, top - 26 + Math.sin(t / 300) * 1.5, { x: '#ff3d7f' }, 1); }
     for (const b of bubbles) { b.t -= 1; const bx = b.who.px + 8, by = b.who.py - 6 - Math.min(6, (90 - b.t) / 3);
       f(ctx, bx - 7, by - 8, 14, 13, '#fff'); f(ctx, bx - 8, by - 7, 16, 11, '#fff'); f(ctx, bx - 1, by + 5, 3, 2, '#fff');
       ctx.font = '10px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.e, bx, by - 1); }
@@ -1556,7 +1624,7 @@
     if (sceneOpen()) return; scene = { id, t0: performance.now(), danse: false };
     $('#scene').classList.remove('hidden'); $('#scene').dataset.id = id; setBgm(false); $('#hint').classList.add('hidden');
     const btns = $('#scene-btns'); btns.innerHTML = ''; $('#scene-msg').textContent = '';
-    const add = (txt, fn, cls) => { const b = document.createElement('button'); b.className = 'pbtn ' + (cls || ''); b.textContent = txt; b.onclick = fn; btns.appendChild(b); return b; };
+    const add = (txt, fn, cls) => { const b = document.createElement('button'); b.className = 'pbtn ' + (cls || ''); b.textContent = txt; b.onclick = fn; btns.appendChild(b); return b; }; scene.add = add;
     if (id === 'concert') {
       ach('concert'); const art = (C.concert && C.concert.artiste) || 'Billie Eilish';
       $('#scene-title').textContent = `🖤 ${art} · live à Ratville`;
@@ -1571,16 +1639,14 @@
       say([`La salle est immense, toute dorée. Le parquet brille. Une boule à facettes tourne doucement…`, `Et au milieu, il n'y a qu'une seule personne. ${D.perso || C.auteur}. Qui t'attend.`]);
     } else if (id === 'cinema') {
       $('#scene-title').textContent = '🎬 Cinéma de Ratville';
-      const films = (C.cinema && C.cinema.films) || [];
-      films.forEach(fm => add(fm.bandeAnnonce ? `🎞️ Bande-annonce : ${fm.titre}` : `🎬 ${fm.titre}`, () => voirFilm(fm), fm.bandeAnnonce ? 'pink' : ''));
-      add('🚪 Sortir', closeScene);
-      say(['Tu t\'installes au milieu de la salle, siège rouge, pop-corn sucré 🍿', 'Choisis ce que tu veux voir.']);
+      add('🚪 Sortir', closeScene); afficheLobby(true);
+      say(['Tu t\'installes au milieu de la salle, siège rouge, pop-corn sucré 🍿', 'Ce soir, deux films à l\'affiche. Choisis !']);
     } else {
       $('#scene-title').textContent = '🪩 Club Le 22h36';
       { const pi = (C.bandeSon || []).find(x => x.id === (C.club && C.club.chanson));
         if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'club' || scAudio) return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); toast(`🎶 ${pi.titre} · ${pi.artiste}`, 3000); } else clubMusic(true); });
         else clubMusic(true); }
-      add('💬 Parler à Ethan', () => { const S = C.speciaux && C.speciaux.ethan; if (S) say(S.lignes.map(l => String(l).replace(/\{auteur\}/g, C.auteur))); });
+      add('💬 Parler à Ethan', parlerEthan);
       add('💃 Danser', (e) => { scene.danse = !scene.danse; e.target.textContent = scene.danse ? '🛑 Arrêter de danser' : '💃 Danser'; if (scene.danse) { ach('danse'); sfx('success'); if (!save.cartes['mon-bebew']) setTimeout(() => { if (scene && scene.danse) trouverCarte('mon-bebew', ['En dansant, tu glisses sur un truc… une carte Pokémon, au milieu de la piste 💃']); }, 2500); } }, 'pink');
       add('📸 Photo souvenir', photoScene); add('🚪 Sortir', closeScene);
       say(['Boum boum boum. Les basses font trembler le sol. DJ Ratounet est aux platines 🐀🎧', 'Un garçon s\'approche de toi avec un sourire beaucoup trop sûr de lui…']);
@@ -1611,6 +1677,146 @@
     if (!scene || scene.id !== 'danse' || scene.etat !== 'duo') return; const D = C.salleDanse || {};
     scene.etat = 'solo'; scene.tE = performance.now(); sfx('coin'); danseBoutons(); say((D.solo || ['…']).map(t => String(t).replace(/\{auteur\}/g, C.auteur)));
   }
+  function parlerEthan() {
+    const S = C.speciaux && C.speciaux.ethan; if (!S || !scene) return; const fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
+    const lignes = Array.isArray(S.lignes) ? S.lignes : []; const flat = lignes.filter(l => typeof l === 'string');
+    say(flat.map(fill), () => {
+      if (!scene || scene.id !== 'club' || !S.oui) return; const btns = $('#scene-btns'), old = [...btns.children]; btns.innerHTML = '';
+      $('#scene-msg').textContent = S.question || 'Tu dis oui ?';
+      const fini = () => { btns.innerHTML = ''; old.forEach(b => btns.appendChild(b)); $('#scene-msg').textContent = ''; };
+      scene.add('😏 Oui', () => { fini(); pov(S.oui.pov, 'colere'); save.ethanOui = Date.now(); persist(); ach('ethan'); setTimeout(() => say((S.oui.lignes || []).map(fill)), 3600); });
+      scene.add('🙅‍♀️ Non', () => { fini(); pov(S.non.pov, 'amour'); setTimeout(() => say((S.non.lignes || []).map(fill)), 3600); }, 'pink');
+    });
+  }
+  // gros message « POV » plein écran : colère (rouge + alarme) ou amour (pluie de cœurs)
+  let povT = 0, alarmT = 0;
+  function pov(txt, kind) {
+    const el = $('#pov'); el.className = 'pov-' + kind; el.innerHTML = `<div>${esc(txt)}</div>`; clearTimeout(povT); clearInterval(alarmT);
+    if (kind === 'colere') { let k = 0; if (AC) { const v = Math.max(0.3, R().fx / 100); alarmT = setInterval(() => { const t0 = AC.currentTime; for (let i = 0; i < 2; i++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.setValueAtTime(i ? 660 : 880, t0 + i * 0.25); g.gain.setValueAtTime(0.07 * v, t0 + i * 0.25); g.gain.setValueAtTime(0, t0 + i * 0.25 + 0.24); o.connect(g); g.connect(master); o.start(t0 + i * 0.25); o.stop(t0 + i * 0.25 + 0.25); } if (++k >= 7) clearInterval(alarmT); }, 500); } }
+    else { startGlobalFx('pluiecoeurs', 4500); fxCv.classList.add('fx-top'); setTimeout(() => fxCv.classList.remove('fx-top'), 4600); sfx('success'); }
+    povT = setTimeout(() => { el.className = 'hidden'; clearInterval(alarmT); }, 3800);
+  }
+  const AFFICHES = []; let affT = 0;
+  function chargerAffiches() { const now = performance.now(); if (now < affT) return; affT = now + 60000;
+    ((C.cinema && C.cinema.films) || []).forEach((fm, k) => { if (AFFICHES[k] || !fm.affiche) return; resolveSrc(fm.affiche).then(u => { const im = new Image(); im.onload = () => { AFFICHES[k] = im; }; im.src = u; }, () => {}); }); }
+  /* ---------- cinéma : les affiches en vedette ---------- */
+  function afficheLobby(on) {
+    const box = $('#scene-affiches'); if (!on) { box.classList.add('hidden'); return; }
+    box.classList.remove('hidden'); if (box.dataset.ok) return; box.dataset.ok = 1;
+    const films = (C.cinema && C.cinema.films) || [];
+    box.innerHTML = `<div class="aff-head">★ À L'AFFICHE CE SOIR ★</div><div class="aff-row"></div>`;
+    films.forEach(fm => {
+      const d = document.createElement('div'); d.className = 'aff-card' + (fm.bandeAnnonce ? ' star' : '');
+      d.innerHTML = `<div class="aff-frame"><div class="aff-fake"><b>${esc(fm.titre)}</b></div></div><div class="aff-t">${esc(fm.titre)}</div><div class="aff-a">${esc(fm.accroche || fm.sousTitre || '')}</div><button class="pbtn ${fm.bandeAnnonce ? 'pink' : ''}">${fm.bandeAnnonce ? '▶ Voir la bande-annonce' : '🎬 Voir le film'}</button>`;
+      if (fm.affiche) resolveSrc(fm.affiche).then(u => { const im = new Image(); im.onload = () => { const fr = d.querySelector('.aff-frame'); fr.innerHTML = ''; fr.appendChild(im); }; im.src = u; }, () => {});
+      const go = () => { if (dlg) return; sfx('coin'); if (fm.bandeAnnonce) bandeAnnonce(fm); else filmSimple(fm); };
+      d.querySelector('button').onclick = go; d.querySelector('.aff-frame').onclick = go;
+      box.querySelector('.aff-row').appendChild(d);
+    });
+  }
+  function filmSimple(fm) {
+    const fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur); afficheLobby(false); const pst = $('#scene-poster');
+    if (fm.affiche) resolveSrc(fm.affiche).then(u => { if (!scene) return; pst.src = u; pst.classList.remove('hidden'); }, () => {});
+    scene.film = { fm, t0: performance.now() };
+    say((fm.texte || [fm.titre]).map(fill), () => { pst.classList.add('hidden'); if (scene && scene.id === 'cinema') { scene.film = null; afficheLobby(true); } });
+  }
+  /* ---------- la bande-annonce de L'HOTISTE (plein écran, façon vrai trailer) ---------- */
+  let baStop = null;
+  const baOpen = () => !$('#ba').classList.contains('hidden');
+  function bandeAnnonce(fm) {
+    const cards = fm.bandeAnnonce || []; if (!cards.length) return;
+    const el = $('#ba'), cv2 = $('#ba-cv'), g = cv2.getContext('2d'), txt = $('#ba-txt'), BW = 1280, BH = 720; cv2.width = BW; cv2.height = BH;
+    const fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
+    afficheLobby(false); el.classList.remove('hidden'); if (scAudio) scAudio.pause();
+    let img = null; if (fm.affiche) resolveSrc(fm.affiche).then(u => { const im = new Image(); im.onload = () => { img = im; }; im.src = u; }, () => {});
+    const st = { i: -1, t0: 0, dur: 1, raf: 0, fini: false, flash: 0, light: 0, lastSec: -1, lastBeat: -1 };
+    const vol = () => Math.max(0.2, R().mus / 100);
+    let NB = null;
+    const noise = (dur, gain, f0) => { if (!AC) return; if (!NB) { NB = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const b = AC.createBufferSource(), fl = AC.createBiquadFilter(), gg = AC.createGain(), t = AC.currentTime; b.buffer = NB; b.loop = true; fl.type = 'lowpass'; fl.frequency.value = f0;
+      gg.gain.setValueAtTime(gain, t); gg.gain.exponentialRampToValueAtTime(0.0001, t + dur); b.connect(fl); fl.connect(gg); gg.connect(master); b.start(t); b.stop(t + dur + 0.05); };
+    const hit = (big) => { if (!AC) return; const v = vol(), t = AC.currentTime, o = AC.createOscillator(), gg = AC.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(big ? 95 : 70, t); o.frequency.exponentialRampToValueAtTime(28, t + (big ? 1.8 : 0.6)); gg.gain.setValueAtTime((big ? 0.55 : 0.3) * v, t); gg.gain.exponentialRampToValueAtTime(0.0001, t + (big ? 2.2 : 0.8));
+      o.connect(gg); gg.connect(master); o.start(t); o.stop(t + 2.3); noise(big ? 1.4 : 0.35, (big ? 0.22 : 0.1) * v, big ? 1400 : 700);
+      if (big) [55, 65.4, 82.4, 110].forEach(fq => { const o2 = AC.createOscillator(), g2 = AC.createGain(); o2.type = 'sawtooth'; o2.frequency.setValueAtTime(fq, t); o2.frequency.linearRampToValueAtTime(fq * 0.93, t + 2.4); g2.gain.setValueAtTime(0.07 * v, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 2.6); o2.connect(g2); g2.connect(master); o2.start(t); o2.stop(t + 2.7); }); };
+    let drone = null;
+    if (AC) { const gg = AC.createGain(), lp = AC.createBiquadFilter(), o1 = AC.createOscillator(), o2 = AC.createOscillator(), o3 = AC.createOscillator(); lp.type = 'lowpass'; lp.frequency.value = 420;
+      o1.type = o2.type = 'sawtooth'; o3.type = 'sine'; o1.frequency.value = 55; o2.frequency.value = 55.6; o3.frequency.value = 880; const g3 = AC.createGain(); g3.gain.value = 0.012;
+      o1.connect(lp); o2.connect(lp); o3.connect(g3); g3.connect(gg); lp.connect(gg); gg.connect(master); gg.gain.value = 0; gg.gain.setTargetAtTime(0.08 * vol(), AC.currentTime, 1.2); [o1, o2, o3].forEach(o => o.start()); drone = { gg, os: [o1, o2, o3], lp }; }
+    const KIND = { citation: 'quote', titre: 'titre', fin: 'fin' };
+    const next = () => {
+      st.i++; if (st.i >= cards.length) return finir(true);
+      const c = cards[st.i]; st.t0 = performance.now(); st.dur = Math.max(3.4, 1.6 + c.t.length * 0.055) * (c.v === 'titre' ? 1.3 : 1); st.flash = 1;
+      const k = KIND[c.v] || 'sub'; txt.className = 'ba-' + k; txt.innerHTML = '';
+      const span = document.createElement('div'); span.className = 'ba-l';
+      if (k === 'titre') txt.innerHTML = `<div class="ba-big">L'HOTISTE</div><div class="ba-l">${esc(fill(c.t))}</div>`;
+      else if (k === 'fin') txt.innerHTML = `<div class="ba-big sm">PROCHAINEMENT</div><div class="ba-l">${esc(fill(c.t))}</div>`;
+      else { span.textContent = fill(c.t); txt.appendChild(span); }
+      void txt.offsetWidth; txt.classList.add('on');
+      hit(c.v === 'titre' || c.v === 'affiche' || c.v === 'fin');
+      if ((c.v === 'rue' || c.v === 'silhouette') && AC) noise(st.dur, 0.035 * vol(), 4000);
+      if (drone) drone.lp.frequency.setTargetAtTime(c.v === 'tunnel' || c.v === 'yeux' ? 700 : 420, AC.currentTime, 0.5);
+      if (c.v === 'silhouette' || c.v === 'double') st.light = 0;
+    };
+    const finir = (complet) => {
+      if (st.fini) return; st.fini = true; cancelAnimationFrame(st.raf); el.classList.add('hidden'); txt.className = ''; txt.innerHTML = ''; baStop = null;
+      if (drone) { const t = AC.currentTime; drone.gg.gain.setTargetAtTime(0, t, 0.25); drone.os.forEach(o => o.stop(t + 1.5)); drone = null; }
+      if (!scene || scene.id !== 'cinema') return;
+      afficheLobby(true); if (scAudio) scAudio.play().catch(() => {});
+      if (complet) { ach('cinephile'); if (!save.cartes['lyon-wouarw']) trouverCarte('lyon-wouarw', ['Les lumières se rallument. Sur le siège d\'à côté, quelqu\'un a oublié… une carte Pokémon 🎞️']); }
+    };
+    baStop = () => finir(false); st.next = next;
+    $('#ba-skip').onclick = () => { sfx('blip'); next(); }; $('#ba-x').onclick = () => finir(false); el.onclick = (e) => { if (e.target === cv2) next(); };
+    // décor de rue (fixe)
+    const BLD = Array.from({ length: 14 }, (_, k) => ({ x: k * 110 - 60, w: 90 + (k * 37) % 50, h: 180 + (k * 71) % 220, win: Array.from({ length: 12 }, (_, j) => ((k * 7 + j * 3) % 5 === 0)) }));
+    const RAIN = Array.from({ length: 260 }, (_, k) => ({ x: (k * 97) % BW, y: (k * 53) % BH, s: 14 + (k % 7) * 3 }));
+    const RATS = Array.from({ length: 7 }, (_, k) => ({ x: (k * 211) % BW, sp: 60 + (k * 23) % 90, y: 560 + (k * 17) % 60 }));
+    const cover = (im, sx, sy, sw, sh) => g.drawImage(im, sx, sy, sw, sh, 0, 0, BW, BH);
+    const rue = (ts, pan, avecRats) => {
+      const sky = g.createLinearGradient(0, 0, 0, BH); sky.addColorStop(0, '#05070d'); sky.addColorStop(1, '#141a26'); g.fillStyle = sky; g.fillRect(0, 0, BW, BH);
+      disc(g, 1040 - pan * 0.2, 150, 46, '#cfd4dc'); disc(g, 1056 - pan * 0.2, 140, 44, '#0b0e16');
+      BLD.forEach((b, k) => { const x = b.x - pan; g.fillStyle = '#0a0d14'; g.fillRect(x, 600 - b.h, b.w, b.h); b.win.forEach((on, j) => { if (on && !((Math.floor(ts * 2) + k + j) % 23 === 0)) { g.fillStyle = '#d8b04a'; g.fillRect(x + 12 + (j % 3) * 26, 600 - b.h + 20 + (j / 3 | 0) * 40, 12, 18); } }); });
+      g.fillStyle = '#07090e'; g.fillRect(0, 600, BW, 120); g.fillStyle = 'rgba(216,176,74,0.08)'; g.fillRect(0, 602, BW, 40);
+      const lx = 360 - pan * 0.6; g.fillStyle = '#1a1d24'; g.fillRect(lx, 300, 8, 300); g.fillRect(lx, 300, 60, 8);
+      const cone = g.createRadialGradient(lx + 56, 320, 4, lx + 56, 420, 260); cone.addColorStop(0, 'rgba(255,220,140,0.55)'); cone.addColorStop(1, 'rgba(255,220,140,0)'); g.fillStyle = cone; g.beginPath(); g.moveTo(lx + 46, 310); g.lineTo(lx + 66, 310); g.lineTo(lx + 200, 600); g.lineTo(lx - 90, 600); g.fill();
+      g.strokeStyle = 'rgba(160,180,210,0.35)'; g.lineWidth = 1.5; g.beginPath(); RAIN.forEach(r => { const y = (r.y + ts * 900) % BH, x = (r.x - ts * 140 + BW * 4) % BW; g.moveTo(x, y); g.lineTo(x - 4, y + r.s); }); g.stroke();
+      if (avecRats) RATS.forEach(r => { const x = (r.x + ts * r.sp) % (BW + 80) - 40; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, r.y + 40, 16, 7, 0, 0, 6.283); g.fill(); g.fillRect(x - 30, r.y + 42, 16, 2); g.fillStyle = '#ff2a2a'; g.fillRect(x + 12, r.y + 37, 3, 2); });
+    };
+    const silhouette = (x, y, sc, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y - 150 * sc, 26 * sc, 30 * sc, 0, 0, 6.283); g.fill(); g.beginPath(); g.moveTo(x - 30 * sc, y - 170 * sc); g.quadraticCurveTo(x, y - 215 * sc, x + 30 * sc, y - 170 * sc); g.lineTo(x + 48 * sc, y); g.lineTo(x - 48 * sc, y); g.closePath(); g.fill(); };
+    const frame = (now) => {
+      if (st.fini) return; const c = cards[st.i]; const ts = (now - st.t0) / 1000, p = Math.min(1, ts / st.dur), v = c.v;
+      g.save(); g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, BW, BH);
+      const fade = Math.min(1, ts / 0.45, (st.dur - ts) / 0.45); g.globalAlpha = Math.max(0, fade);
+      if (v === 'horloge') { const z = 1 + p * 0.15; g.translate(BW / 2, BH / 2); g.scale(z, z); g.font = 'bold 190px "Courier New", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ff0000'; g.shadowBlur = 50; g.fillStyle = '#ff2222';
+        g.fillText(Math.floor(ts * 2) % 2 ? '22 36' : '22:36', 0, 0); g.shadowBlur = 0; const sec = Math.floor(ts); if (sec !== st.lastSec && AC) { st.lastSec = sec; tone(1900, AC.currentTime, 0.03, 'square', 0.05 * vol(), master); } }
+      else if (v === 'rue') rue(ts, p * 120, true);
+      else if (v === 'silhouette') { rue(ts, 40 + p * 60, false); silhouette(300 + p * 380, 640, 1.2, '#000'); if (Math.random() < 0.006 || (ts > 1 && ts < 1.05)) { st.light = 1; if (AC) noise(1.6, 0.18 * vol(), 260); } }
+      else if (v === 'double') { if (img) { const sw = img.width, sh = sw * BH / BW, sy = Math.max(0, Math.min(img.height - sh, img.height * 0.55 - sh / 2));
+          g.save(); g.beginPath(); g.rect(0, 0, BW / 2 + Math.sin(ts * 3) * 20, BH); g.clip(); g.filter = 'grayscale(1) contrast(1.2)'; cover(img, 0, sy, sw, sh); g.restore();
+          g.save(); g.beginPath(); g.rect(BW / 2 + Math.sin(ts * 3) * 20, 0, BW, BH); g.clip(); g.filter = 'sepia(1) saturate(4) hue-rotate(-40deg) contrast(1.3)'; g.translate(BW, 0); g.scale(-1, 1); cover(img, 0, sy, sw, sh); g.restore(); g.filter = 'none';
+          g.fillStyle = '#eee'; g.beginPath(); let yy = 0; g.moveTo(BW / 2 - 6, 0); while (yy < BH) { yy += 18; g.lineTo(BW / 2 + Math.sin(ts * 3) * 20 + ((yy * 7) % 23) - 11, yy); } g.lineTo(BW / 2 + 14, BH); g.lineTo(BW / 2 + 22, 0); g.fill(); }
+        else { rue(ts, 80, false); silhouette(520, 640, 1.2, '#000'); g.globalAlpha *= 0.5 + Math.sin(ts * 7) * 0.3; silhouette(760, 640, 1.2, '#5a0f18'); } }
+      else if (v === 'yeux') { if (img) { const z = 1.25 + p * 0.45, sw = img.width / z, sh = sw * BH / BW, cx = img.width * 0.66, cy = img.height * 0.53;
+          g.filter = 'contrast(1.2) saturate(1.2) brightness(' + (0.9 + Math.sin(ts * 7) * 0.08) + ')'; cover(img, cx - sw / 2, cy - sh / 2, sw, sh); g.filter = 'none'; g.fillStyle = 'rgba(120,0,0,0.12)'; g.fillRect(0, 0, BW, BH); }
+        for (let k = 0; k < 10; k++) { const ex = (k * 131) % BW, ey = 120 + (k * 89) % 480; if (Math.sin(ts * 2.5 + k) > 0.2) { g.fillStyle = '#ff2020'; g.shadowColor = '#f00'; g.shadowBlur = 12; g.fillRect(ex, ey, 9, 5); g.fillRect(ex + 20, ey, 9, 5); g.shadowBlur = 0; } }
+        const beat = Math.floor(ts / 0.85); if (beat !== st.lastBeat && AC) { st.lastBeat = beat; const t = AC.currentTime; tone(52, t, 0.18, 'sine', 0.35 * vol(), master); tone(48, t + 0.22, 0.2, 'sine', 0.28 * vol(), master); } }
+      else if (v === 'tunnel') { for (let k = 9; k >= 0; k--) { const z = ((k + ts * 0.9) % 10) / 10, r = 40 + z * z * 900; g.strokeStyle = `rgba(150,110,70,${0.12 + z * 0.5})`; g.lineWidth = 4 + z * 26; g.beginPath(); g.arc(BW / 2, BH / 2 + 80, r, Math.PI, 0); g.lineTo(BW / 2 + r, BH); g.moveTo(BW / 2 - r, BH / 2 + 80); g.lineTo(BW / 2 - r, BH); g.stroke(); }
+        const lg = g.createRadialGradient(BW / 2, BH / 2 + 60, 4, BW / 2, BH / 2 + 60, 120); lg.addColorStop(0, 'rgba(255,214,90,0.9)'); lg.addColorStop(1, 'rgba(255,214,90,0)'); g.fillStyle = lg; g.fillRect(0, 0, BW, BH);
+        RATS.forEach((r, k) => { const x = (r.x + ts * r.sp * 1.6) % (BW + 80) - 40; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x, 640 + (k % 3) * 18, 18, 8, 0, 0, 6.283); g.fill(); g.fillStyle = '#ff2a2a'; g.fillRect(x + 13, 636 + (k % 3) * 18, 3, 2); }); }
+      else if (v === 'affiche') { if (img) { const sc = Math.min(BW / img.width, (BH - 120) / img.height) * (1 + p * 0.06), w = img.width * sc, h = img.height * sc; g.shadowColor = '#000'; g.shadowBlur = 60; g.drawImage(img, BW / 2 - w / 2, BH / 2 - h / 2 - 20, w, h); g.shadowBlur = 0; } }
+      else if (v === 'titre' && ts < 0.25) { g.fillStyle = '#8a0000'; g.fillRect(0, 0, BW, BH); }
+      g.restore();
+      if (st.light > 0) { g.fillStyle = `rgba(220,230,255,${st.light * 0.8})`; g.fillRect(0, 0, BW, BH); st.light *= 0.82; if (st.light < 0.02) st.light = 0; }
+      if (st.flash > 0) { g.fillStyle = `rgba(255,255,255,${st.flash * 0.5})`; g.fillRect(0, 0, BW, BH); st.flash *= 0.7; if (st.flash < 0.02) st.flash = 0; }
+      for (let k = 0; k < 500; k++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.12)'; g.fillRect(Math.random() * BW, Math.random() * BH, 2, 2); }
+      if (Math.random() < 0.08) { g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(Math.random() * BW, 0, 2, BH); }
+      const vg = g.createRadialGradient(BW / 2, BH / 2, BH * 0.35, BW / 2, BH / 2, BH * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.85)'); g.fillStyle = vg; g.fillRect(0, 0, BW, BH);
+      g.fillStyle = '#000'; g.fillRect(0, 0, BW, 78); g.fillRect(0, BH - 78, BW, 78);
+      if (ts >= st.dur) next();
+      st.raf = requestAnimationFrame(frame);
+    };
+    next(); st.raf = requestAnimationFrame(frame);
+  }
   function voirFilm(fm) {
     const fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
     if (!fm.bandeAnnonce) { scene.film = { fm, t0: performance.now() }; say((fm.texte || [fm.titre]).map(fill)); return; }
@@ -1629,6 +1835,7 @@
   }
   function closeScene() {
     if (scene && scene.ba) clearTimeout(scene.ba.timer); $('#scene-sub') && $('#scene-sub').classList.add('hidden'); $('#scene-poster') && $('#scene-poster').classList.add('hidden'); $('#scene-btns').classList.remove('hidden');
+    if (baStop) baStop(); afficheLobby(false);
     if (!scene) return; scene = null; cancelAnimationFrame(scRAF); if (scAudio) { scAudio.pause(); scAudio = null; } clubMusic(false);
     $('#scene').classList.add('hidden'); setBgm(true); if (dlg) { dlg = null; $('#dialog').classList.add('hidden'); }
   }
@@ -1812,11 +2019,10 @@
     const watch = setInterval(() => { if (!modalOpen() || !$('#jf-cv')) { clearInterval(watch); stop(); } }, 300);
     const gagne = () => {
       stop(); clearInterval(watch); sfx('success'); save.fete[kind] = Date.now(); persist();
-      const deux = save.fete.cheval && save.fete.carabine;
-      const suite = () => { if (deux && !save.sharkai) gagnerSharkai(); else if (!deux) toast(`🎟️ Gagné ! Plus que ${cheval ? 'la carabine 🎯' : 'la course de chevaux 🏇'} pour la grosse peluche 🦈`, 5000); else toast('🎉 Encore gagné ! Sharkai est fière de toi 🦈'); };
       closeModal();
-      if (cheval && !save.cartes['sortie2farfadet']) { say(['Le forain : Bravo championne ! 🏇 Tiens, en plus du ticket, y a ce lot rare…'], () => { trouverCarte('sortie2farfadet'); const w = setInterval(() => { if (!modalOpen()) { clearInterval(w); suite(); } }, 300); }); }
-      else suite();
+      if (cheval) { if (!save.sharkai) say(['Le forain : Bravo championne ! 🏇 Premier cheval arrivé… tu gagnes LA GROSSE PELUCHE !'], () => gagnerSharkai()); else toast('🎉 Encore gagné ! Sharkai est fière de toi 🦈'); }
+      else if (!save.cartes['sortie2farfadet']) say(['Le forain : Dans le mille ! 🎯 Le lot de la carabine, c\'est… une carte Pokémon rare !'], () => trouverCarte('sortie2farfadet'));
+      else toast('🎯 Encore dans le mille ! Tireuse d\'élite.');
     };
     const perdu = (txt) => { stop(); sfx('error'); $('#jf-msg').innerHTML = txt; const b = $('#jf-go'); b.textContent = 'Rejouer'; b.onclick = () => jeuForain(kind); };
     let key;
