@@ -269,9 +269,12 @@
   if (SP.anouk) npcs.push({ kind: 'human', sp: 'anouk', name: SP.anouk.nom, x: 14, y: 9, home: [3, 9, 43, 2], palObj: spPal('#7a4a2e', '#f6d2b5', '#8a6ad1', '#ffffff', '#2a2a5a') });
   if (SP.mimi) npcs.push({ kind: 'human', sp: 'mimi', name: SP.mimi.nom, x: 36, y: 33, home: [3, 33, 43, 2], palObj: spPal('#222', '#f2c6a0', '#f2a6c4', '#ffd65a', '#3a3a3a') });
   if (SP.enzo) npcs.push({ kind: 'human', sp: 'enzo', name: SP.enzo.nom, x: 10, y: 41, home: [3, 41, 43, 2], palObj: spPal('#3b2219', '#d9a57a', '#3fb0b0', '#222', '#2a2a5a') });
-  if (SP.marius) npcs.push({ kind: 'human', sp: 'marius', name: SP.marius.nom, x: 55, y: 5, home: [51, 2, 10, 4], palObj: spPal('#c98a3a', '#f6d2b5', '#1d4fa0', '#e0435a', '#ffffff') });
+  if (SP.marius) npcs.push({ kind: 'human', sp: 'marius', name: SP.marius.nom, x: 55, y: 5, home: [51, 2, 10, 4], palObj: spPal('#4a2e1a', '#f2c6a0', '#5b8fd6', '#f3ead2', '#3a3a5a'), court: true, lunettes: true });
   if (SP.tiramisu) npcs.push({ kind: 'human', sp: 'tiramisu', name: SP.tiramisu.nom, x: 55, y: 45, home: [50, 43, 11, 7], palObj: spPal('#5a3a22', '#f2c6a0', '#7a4a2e', '#f3ead2', '#3a2a1a'), toque: true });
   if (SP.lucie) npcs.push({ kind: 'human', sp: 'lucie', name: SP.lucie.nom, x: 26, y: 33, home: [3, 33, 43, 2], palObj: spPal('#f2d27a', '#f6d2b5', '#e0435a', '#ffffff', '#5b8fd6'), blonde: true });
+  if (SP.isabella) npcs.push({ kind: 'human', sp: 'isabella', name: SP.isabella.nom, x: 66, y: 25, home: [62, 24, 14, 2], palObj: spPal('#111', '#f2c6a0', '#2a2a2a', '#f3ead2', '#2a2a2a'), sac: true });
+  { const isa = npcs.find(n => n.sp === 'isabella'); if (isa) isa.palObj.e = '#2f7fe0'; }
+  if (SP.cricrou) npcs.push({ kind: 'human', sp: 'cricrou', name: SP.cricrou.nom, x: 88, y: 41, home: [80, 40, 14, 2], palObj: spPal('#151515', '#f2c6a0', '#5b8fd6', '#ffffff', '#3a3a3a'), court: true, bequilles: true, lent: true });
   npcs.forEach(n => { n.x0 = n.x; n.y0 = n.y; n.px = n.x * T; n.py = n.y * T; n.dir = 'down'; n.moving = false; n.wait = 60 + Math.random() * 200; n.flip = false; });
   const npcAt = (x, y) => npcs.find(n => !n.follow && (n.x === x && n.y === y) || (n.moving && n.tx === x && n.ty === y));
 
@@ -476,6 +479,7 @@
     const flip = dir === 'left', base = SPR[dir === 'left' ? 'right' : dir];
     let rows = base.slice();
     if (frame % 2 === 1) rows = rows.slice(0, 14).concat(dir === 'down' || dir === 'up' ? LEGS.a : LEGS.b);
+    if (persoId === 'court') rows = rows.map((r, j) => (j >= (dir === 'up' ? 7 : 6) && j < 9) ? r.replace(/h/g, '.').replace(/b/g, '.') : r.replace(/b/g, 'h'));
     pattern(c, rows, x, y, pal, s, flip);
     if (persoId === 'glace') { // tresse
       if (dir === 'down') { f(c, x + 9 * s, y + 7 * s, 2 * s, 5 * s, pal.h); f(c, x + 9 * s, y + 12 * s, 2 * s, s, pal.b); }
@@ -570,7 +574,7 @@
     ['emote', '💗', 'Love bombing', 'Envoyer 11 cœurs'],
     ['collection', '🎆', 'Un an', 'Ouvrir les 26 maisons'],
     ['details', '🔎', 'Les détails', 'Trouver les 11 🎆 cachés dans le village'],
-    ['prof', '🎓', '5 de GPA', 'Faire 5/5 au quiz du prof de SY02'],
+    ['prof', '🎓', '5 de GPA', 'Faire 5/5 au quiz de Marius, le prof de SY02'],
     ['concert', '🎤', 'Fan de Billie', 'Aller au concert'],
     ['danse', '💃', 'Reine de la piste', 'Danser au 22h36'],
     ['blindtest', '🎧', 'Oreille d\'or', 'Gagner le blind test'],
@@ -851,8 +855,11 @@
       ['🎧', 'Oreille d\'or', 'Gagner le blind test du concert', A('blindtest')],
       ['💃', 'Reine de la piste', 'Danser au club Le 22h36', A('danse')],
       ['🎬', 'Cinéphile', 'Voir la bande-annonce de L\'HOTISTE jusqu\'au bout', A('cinephile')],
-      ['🎓', '5 de GPA', 'Faire 5/5 au quiz du prof de SY02', A('prof')],
+      ['🎓', '5 de GPA', 'Faire 5/5 au quiz de Marius, le prof de SY02', A('prof')],
       ['😤', 'Même pas jalouse', 'Écouter tous ceux qui veulent te voler ta copine', A('jalouse')],
+      ['👜', 'Où est Isabella ?', 'Retrouver la maman de Mélina quelque part dans Ratville', !!save.talked['trouve-isabella']],
+      ['🩼', 'Où est Cricrou ?', 'Retrouver Cricrou (elle ne va pas bien vite…)', !!save.talked['trouve-cricrou']],
+      ['💸', 'Le billet perdu', 'Trouver un billet tombé par terre quelque part dans Ratville', !!save.billet],
       ['🧸', 'Doudou adopté', 'Se faire suivre par Georgie', A('georgie')],
       ['🍎', 'Cueilleuse pro', 'Cueillir 11 fruits', A('cueilleuse'), Math.min(tot, 11) + '/11'],
       ['⛺', 'Oulan bator', 'Trouver la yourte secrète', A('oulan')],
@@ -926,8 +933,9 @@
     if (np.sp && C.speciaux && C.speciaux[np.sp]) { const S = C.speciaux[np.sp];
       save.talked['sp-' + np.sp] = 1; persist(); if (['anouk', 'mimi', 'enzo', 'marius', 'tiramisu', 'lucie'].filter(k => SP[k]).every(k => save.talked['sp-' + k])) ach('jalouse');
       if (np.sp === 'elena') say([fill(pickNoRepeat('sp-elena-c', S.crie)), fill(pickNoRepeat('sp-elena', S.lignes))]);
+      else if (np.sp === 'marius' && C.quizVillage) say(pickNoRepeat('sp-marius', S.lignes).map(fill).concat(['Marius : *remonte ses lunettes* 🤓 Bon. Je suis aussi ton prof de SY02, je te rappelle. Petite interro surprise ? 5 questions. Je veux du 5 de GPA, faillotte.']), () => quizVillage());
       else say(pickNoRepeat('sp-' + np.sp, S.lignes).map(fill));
-      bubbles.push({ who: np, e: { juliette: '😏', manok: '💪', emma: '🥺', elena: '💗', anouk: '😍', mimi: '🙈', enzo: '🌙', marius: '⚽', tiramisu: '🍰', lucie: '🚪' }[np.sp] || '💗', t: 90 }); setTimeout(() => bubbles.push({ who: P, e: ['😤', '😒', '🙄', '😠'][Math.random() * 4 | 0], t: 90 }), 600); return; }
+      bubbles.push({ who: np, e: { juliette: '😏', manok: '💪', emma: '🥺', elena: '💗', anouk: '😍', mimi: '🙈', enzo: '🌙', marius: '⚽', tiramisu: '🍰', lucie: '🚪', marius: '🤓', isabella: '👜', cricrou: '🩼' }[np.sp] || '💗', t: 90 }); if (S.trouve && !save.talked['trouve-' + np.sp]) { save.talked['trouve-' + np.sp] = 1; persist(); sfx('success'); setTimeout(() => toast('🔎 Quête réussie : ' + S.trouve, 4000), 400); } if (np.sp === 'isabella' || np.sp === 'cricrou') return; setTimeout(() => bubbles.push({ who: P, e: ['😤', '😒', '🙄', '😠'][Math.random() * 4 | 0], t: 90 }), 600); return; }
     if (np.sharkai) { const pe = (C.fete && C.fete.peluche) || {}; say([pickNoRepeat('sharkai', pe.lignes || ['🦈'])]); bubbles.push({ who: np, e: '🦈', t: 90 }); return; }
     if (np.fin) { say([fill(pickNoRepeat('fin', np.finLignes || ['💗']))]); bubbles.push({ who: np, e: '💗', t: 90 }); bubbles.push({ who: P, e: '💗', t: 90 }); return; }
     if (np.name === 'Le prof de SY02' && C.quizVillage) { say([`${np.name} : ` + fill(pickNoRepeat('refus', C.refus || ['…'])), `${np.name} : Bon. Petite interro surprise ? 5 questions. Je veux du 5 de GPA, faillotte.`], () => quizVillage()); return; }
@@ -1034,7 +1042,7 @@
     }
     // PNJ qui se baladent
     for (const n of npcs) {
-      if (n.moving) { const gx = n.tx * T, gy = n.ty * T, st = (n.follow ? speed : n.chase || n.fast ? speed * 0.75 : 0.04 * T) * dt / 16;
+      if (n.moving) { const gx = n.tx * T, gy = n.ty * T, st = (n.follow ? speed : n.chase || n.fast ? speed * 0.75 : n.lent ? 0.02 * T : 0.04 * T) * dt / 16;
         n.px += Math.sign(gx - n.px) * Math.min(Math.abs(gx - n.px), st); n.py += Math.sign(gy - n.py) * Math.min(Math.abs(gy - n.py), st);
         if (n.px === gx && n.py === gy) { n.moving = false; n.x = n.tx; n.y = n.ty; } continue; }
       if (n.npath && n.npath.length && !dlg) { const nx = n.npath[0]; if (!solid[I(nx.x, nx.y)] && !(nx.x === P.x && nx.y === P.y) && !(P.moving && nx.x === P.tx && nx.y === P.ty)) { n.npath.shift(); n.dir = nx.x > n.x ? 'right' : nx.x < n.x ? 'left' : nx.y > n.y ? 'down' : 'up'; n.flip = n.dir === 'right'; n.moving = true; n.tx = nx.x; n.ty = nx.y; } else n.npath = []; continue; }
@@ -1098,6 +1106,7 @@
       else { pattern(ctx, ['.x.x.', 'xxxxx', '.xxx.', '..x..'], fl.x - 1, fl.y - 1, { x: fl.c }, 1); }
     }
     // 🎆 cachés
+    if (BILLET && !save.billet) { const bx = BILLET.x * T + 3, by = BILLET.y * T + 6, w = Math.sin(t / 400) > 0.6 ? 1 : 0; f(ctx, bx, by + w, 10, 5, '#2f7a3a'); f(ctx, bx + 1, by + 1 + w, 8, 3, '#7fc48a'); f(ctx, bx + 4, by + 2 + w, 2, 1, '#2f7a3a'); if ((t / 250 | 0) % 8 === 0) f(ctx, bx + 9, by - 1, 1, 1, '#fff'); }
     FEUX.forEach((fe, k) => { if (save.feux.includes(k)) return; const ph = (t / 300 + k) % 6; if (ph > 2.5 && !(DEV.on && DEV.voirFeux)) return; const cx = fe.x * T + 8, cy = fe.y * T + 8, col = ['#ff5a8a', '#ffd65a', '#5ad1ff', '#b98aff'][k % 4], r = DEV.on && DEV.voirFeux ? 4 : 1 + (ph % 2.5);
       for (let a = 0; a < 8; a++) f(ctx, cx + Math.cos(a * 0.785) * r, cy + Math.sin(a * 0.785) * r, 1, 1, col); f(ctx, cx, cy, 1, 1, '#fff'); });
     // grande roue + manège animés
@@ -1154,7 +1163,12 @@
   }
   function drawNpc(n) {
     f(ctx, n.px + 3, n.py + 14, 10, 2, 'rgba(0,0,0,.15)');
-    if (n.kind === 'human') { drawChar(ctx, n.palObj || PALS[n.pal], n.dir, n.moving ? (Math.floor((n.px + n.py) / 8) % 2) : 0, n.px + 2, n.py - 1, 1, n.curly ? 'boucles' : undefined); if (n.toque) { f(ctx, n.px + 4, n.py - 4, 8, 3, '#fff'); f(ctx, n.px + 3, n.py - 7, 10, 4, '#fff'); f(ctx, n.px + 4, n.py - 2, 8, 1, '#ddd'); }
+    if (n.kind === 'human') { drawChar(ctx, n.palObj || PALS[n.pal], n.dir, n.moving ? (Math.floor((n.px + n.py) / 8) % 2) : 0, n.px + 2, n.py - 1, 1, n.curly ? 'boucles' : n.court ? 'court' : undefined); if (n.toque) { f(ctx, n.px + 4, n.py - 4, 8, 3, '#fff'); f(ctx, n.px + 3, n.py - 7, 10, 4, '#fff'); f(ctx, n.px + 4, n.py - 2, 8, 1, '#ddd'); }
+      if (n.lunettes && n.dir !== 'up') { const gx = n.px + 2, gy = n.py - 1, G = '#111';
+        if (n.dir === 'down') { [2, 7].forEach(o => { f(ctx, gx + o, gy + 3, 3, 1, G); f(ctx, gx + o, gy + 5, 3, 1, G); f(ctx, gx + o, gy + 4, 1, 1, G); f(ctx, gx + o + 2, gy + 4, 1, 1, G); }); f(ctx, gx + 5, gy + 4, 2, 1, G); }
+        else { const L = n.dir === 'left', X = (c) => gx + (L ? 11 - c : c); [7, 8, 9].forEach(c => { f(ctx, X(c), gy + 3, 1, 1, G); f(ctx, X(c), gy + 5, 1, 1, G); }); f(ctx, X(7), gy + 4, 1, 1, G); f(ctx, X(9), gy + 4, 1, 1, G); [4, 5, 6].forEach(c => f(ctx, X(c), gy + 4, 1, 1, G)); } }
+      if (n.sac) { const sx = n.flip || n.dir === 'right' ? n.px + 1 : n.px + 12; f(ctx, sx, n.py + 8, 4, 4, '#c9a24a'); f(ctx, sx + 1, n.py + 7, 2, 1, '#8a6a2a'); f(ctx, sx + 1, n.py + 9, 2, 1, '#fff2b0'); }
+      if (n.bequilles) { [n.px + 1, n.px + 14].forEach(bx => { f(ctx, bx, n.py + 6, 1, 10, '#9aa0a8'); f(ctx, bx - 1, n.py + 6, 3, 1, '#6a7078'); f(ctx, bx - 1, n.py + 15, 2, 1, '#333'); }); }
       if (n.ballon) { const bx = n.px + (n.dir === 'left' ? -2 : 12), by = n.py + 11 - Math.abs(Math.sin(performance.now() / 180)) * 4; disc(ctx, bx, by, 2, '#fff'); f(ctx, bx - 1, by - 1, 1, 1, '#222'); }
       return; }
     const pal = n.kind === 'cat' ? Object.assign({}, APAL, CATPALS[n.name.length % 2]) : n.kind === 'shark' ? SHPAL : APAL;
@@ -1408,7 +1422,14 @@
     }
     return out;
   })();
+  const BILLET = (() => { for (const [x, y] of [[93, 53], [47, 54], [94, 27], [2, 30], [60, 54]]) if (inMap(x, y) && !solid[I(x, y)] && !owner[I(x, y)] && !things[I(x, y)] && ground[I(x, y)] !== 2 && !FEUX.some(fe => fe.x === x && fe.y === y)) return { x, y }; return null; })();
+  function checkBillet() {
+    if (!BILLET || save.billet || P.x !== BILLET.x || P.y !== BILLET.y) return;
+    save.billet = Date.now(); persist(); sfx('success'); bubbles.push({ who: P, e: '💸', t: 90 });
+    say(((C.billet && C.billet.lignes) || ['Un billet ! 💸']).map(t => String(t).replace(/\{auteur\}/g, C.auteur)), () => toast('🔎 Quête réussie : le billet perdu 💸', 4000));
+  }
   function checkFeu() {
+    checkBillet();
     const k = FEUX.findIndex(fe => fe.x === P.x && fe.y === P.y); if (k < 0 || save.feux.includes(k)) return;
     save.feux.push(k); persist(); sfx('success'); bubbles.push({ who: P, e: '🎆', t: 90 });
     const nb = FEUX.length;
@@ -1513,10 +1534,10 @@
     qs.sort(() => Math.random() - 0.5); let i = 0, score = 0;
     const show = () => {
       if (i >= qs.length) { const ok = score === qs.length; if (ok) ach('prof'); sfx(ok ? 'success' : 'coin');
-        openModal(`<h2>🎓 Résultat : ${score}/${qs.length}</h2><div class="riddle-q">${ok ? 'Le prof de SY02 : 5 de GPA. Faillotte certifiée, je m\'incline 🤓' : score >= 3 ? 'Le prof de SY02 : Pas mal… mais une faillotte vise le 5/5. Reviens quand tu veux.' : 'Le prof de SY02 : Hmm. On révise les drapeaux et on revient 🇷🇸🇸🇰'}</div><div class="row"><button class="pbtn pink" id="q-re">Rejouer</button><button class="pbtn" id="q-x">Fermer</button></div>`);
+        openModal(`<h2>🎓 Résultat : ${score}/${qs.length}</h2><div class="riddle-q">${ok ? 'Marius : 5 de GPA. Faillotte certifiée, je m\'incline 🤓' : score >= 3 ? 'Marius : Pas mal… mais une faillotte vise le 5/5. Reviens quand tu veux.' : 'Marius : Hmm. On révise les drapeaux et on revient 🇷🇸🇸🇰'}</div><div class="row"><button class="pbtn pink" id="q-re">Rejouer</button><button class="pbtn" id="q-x">Fermer</button></div>`);
         $('#q-re').onclick = quizVillage; $('#q-x').onclick = closeModal; return; }
       const q = qs[i];
-      openModal(`<h2>🎓 Quiz du prof de SY02 · ${i + 1}/${qs.length}</h2>${q.drapeau ? `<div class="qflag"><img alt="" src="data:image/svg+xml;utf8,${encodeURIComponent(FLAG_SVG[q.drapeau] || '')}"></div>` : ''}<div class="riddle-q">${esc(q.q)}</div><div class="qchoix">${q.choix.map((c, k) => `<button class="pbtn" data-k="${k}">${esc(c)}</button>`).join('')}</div><div class="riddle-msg" id="q-msg"></div>`);
+      openModal(`<h2>🤓 Quiz de Marius (prof de SY02) · ${i + 1}/${qs.length}</h2>${q.drapeau ? `<div class="qflag"><img alt="" src="data:image/svg+xml;utf8,${encodeURIComponent(FLAG_SVG[q.drapeau] || '')}"></div>` : ''}<div class="riddle-q">${esc(q.q)}</div><div class="qchoix">${q.choix.map((c, k) => `<button class="pbtn" data-k="${k}">${esc(c)}</button>`).join('')}</div><div class="riddle-msg" id="q-msg"></div>`);
       document.querySelectorAll('.qchoix button').forEach(b => b.onclick = () => {
         const good = +b.dataset.k === q.bonne; if (good) score++; sfx(good ? 'coin' : 'error');
         document.querySelectorAll('.qchoix button').forEach(x => { x.disabled = true; if (+x.dataset.k === q.bonne) x.classList.add('pink'); });
@@ -1878,5 +1899,5 @@
   porte(() => { if (wantsDev) devAuth(enableDev); });
   if (save.lastPerso === 'sirene') setTheme('sirene');
   requestAnimationFrame(frame);
-  window.RATVILLE = { save: () => save, DEV, paris, todayN, openBook, P, bfs }; // pour le debug
+  window.RATVILLE = { save: () => save, DEV, paris, todayN, openBook, P, bfs, BILLET }; // pour le debug
 })();
