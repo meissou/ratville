@@ -222,11 +222,11 @@
       ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(90, 50, W - 180, 80);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(90, 130); ctx.lineTo(90, 50); ctx.lineTo(W - 90, 50); ctx.lineTo(W - 90, 130); ctx.stroke();
       ctx.lineWidth = 1; for (let i = 95; i < W - 90; i += 12) { ctx.beginPath(); ctx.moveTo(i, 52); ctx.lineTo(i, 130); ctx.stroke(); }
-      // gardien (Désiré)
+      // gardien (aRATbe le rat)
       const spd = 1.6 + goals * 0.45;
       if (!ball) { kx += kdir * spd * dt; if (kx > W - 120 || kx < 120) kdir *= -1; }
-      emoji(ctx, '🐕', kx, 105, 44);
-      pixText(ctx, 'Désiré', kx, 140, 7, '#fff');
+      emoji(ctx, '🐀', kx, 105, 44); emoji(ctx, '🧤', kx - 26, 92, 18); emoji(ctx, '🧤', kx + 26, 92, 18);
+      pixText(ctx, 'aRATbe', kx, 140, 7, '#fff');
       // visée
       aim = Math.sin(performance.now() / 420);
       if (!ball) { ctx.strokeStyle = '#ffd65a'; ctx.lineWidth = 4; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(W / 2, H - 40); ctx.lineTo(W / 2 + aim * 150, 90); ctx.stroke(); ctx.setLineDash([]); }
@@ -237,7 +237,7 @@
         if (ball.p >= 1) {
           const inGoal = ball.tx > 98 && ball.tx < W - 98, saved = Math.abs(ball.tx - kx) < 40;
           if (inGoal && !saved) { goals++; msg = 'BUUUUT ! ⚽'; sfx && sfx('coin'); }
-          else { msg = saved ? 'Arrêté par Désiré 🐕' : 'À côté !'; sfx && sfx('error'); }
+          else { msg = saved ? 'Arrêté par aRATbe 🐀' : 'À côté !'; sfx && sfx('error'); }
           msgT = 70; ball = null;
           if (goals >= goal && !won) { won = true; onWin(); sfx && sfx('success'); }
         }
@@ -362,9 +362,65 @@
     return { destroy() { stop(); } };
   }
 
+
+  /* ---------------- MOTS CROISÉS ---------------- */
+  function motscroises(el, page, onWin, sfx) {
+    const { wrap, res } = setup(el, page, 'mc');
+    const mots = (page.mots || []).map((m, k) => Object.assign({ k, m: m.m.toUpperCase() }, m));
+    let W2 = 0, H2 = 0; mots.forEach(o => { W2 = Math.max(W2, o.x + (o.d === 'h' ? o.m.length : 1)); H2 = Math.max(H2, o.y + (o.d === 'v' ? o.m.length : 1)); });
+    const cell = {}; const key = (x, y) => x + ',' + y;
+    mots.forEach(o => { for (let i = 0; i < o.m.length; i++) { const x = o.x + (o.d === 'h' ? i : 0), y = o.y + (o.d === 'v' ? i : 0); const c = cell[key(x, y)] || (cell[key(x, y)] = { x, y, ch: o.m[i], words: [] }); c.words.push(o); } });
+    // numéros façon mots croisés (haut-gauche → bas-droite)
+    const starts = [...new Set(mots.map(o => key(o.x, o.y)))].sort((a, b) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return ay - by || ax - bx; });
+    mots.forEach(o => { o.num = starts.indexOf(key(o.x, o.y)) + 1; });
+    const grid = document.createElement('div'); grid.className = 'mc-grid'; grid.style.gridTemplateColumns = `repeat(${W2}, var(--mc))`;
+    let dir = 'h', won = false;
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) {
+      const c = cell[key(x, y)], d = document.createElement('div');
+      if (!c) { d.className = 'mc-vide'; grid.appendChild(d); continue; }
+      d.className = 'mc-case'; const n = starts.indexOf(key(x, y)); if (n >= 0) d.insertAdjacentHTML('beforeend', `<span class="mc-n">${n + 1}</span>`);
+      const inp = document.createElement('input'); inp.maxLength = 1; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('autocapitalize', 'characters'); c.inp = inp; c.el = d; d.appendChild(inp);
+      inp.addEventListener('focus', () => { if (c.words.length === 1) dir = c.words[0].d; surligne(c); });
+      inp.addEventListener('click', () => { if (c.words.length > 1 && document.activeElement === inp && inp.dataset.f) { dir = dir === 'h' ? 'v' : 'h'; surligne(c); } inp.dataset.f = 1; });
+      inp.addEventListener('blur', () => { delete inp.dataset.f; });
+      inp.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        const mv = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+        if (mv) { e.preventDefault(); const t = cell[key(x + mv[0], y + mv[1])]; if (t) { dir = mv[0] ? 'h' : 'v'; t.inp.focus(); } return; }
+        if (e.key === 'Backspace' && !inp.value) { e.preventDefault(); const t = cell[dir === 'h' ? key(x - 1, y) : key(x, y - 1)]; if (t) { t.inp.value = ''; t.inp.focus(); verif(); } }
+      });
+      inp.addEventListener('keyup', (e) => e.stopPropagation());
+      inp.addEventListener('input', () => {
+        const v = inp.value.normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase().slice(-1); inp.value = v;
+        if (v) { sfx && sfx('blip'); const t = cell[dir === 'h' ? key(x + 1, y) : key(x, y + 1)]; if (t && t.words.some(o => o.d === dir)) t.inp.focus(); }
+        verif();
+      });
+      grid.appendChild(d);
+    }
+    const surligne = (c) => { Object.values(cell).forEach(q => q.el.classList.remove('mc-hl', 'mc-cur')); const o = c.words.find(w => w.d === dir) || c.words[0]; dir = o.d;
+      Object.values(cell).forEach(q => { if (q.words.includes(o)) q.el.classList.add('mc-hl'); }); c.el.classList.add('mc-cur');
+      wrap.querySelectorAll('.mc-indice').forEach(li => li.classList.toggle('on', +li.dataset.k === o.k)); };
+    const box = document.createElement('div'); box.className = 'mc-box'; box.appendChild(grid);
+    const ind = document.createElement('div'); ind.className = 'mc-indices';
+    [['h', '➡️ Horizontal'], ['v', '⬇️ Vertical']].forEach(([d, t]) => { ind.insertAdjacentHTML('beforeend', `<div class="mc-t">${t}</div>`);
+      mots.filter(o => o.d === d).sort((a, b) => a.num - b.num).forEach(o => ind.insertAdjacentHTML('beforeend', `<div class="mc-indice" data-k="${o.k}"><b>${o.num}.</b> ${o.indice} <i>(${o.m.length})</i></div>`)); });
+    ind.querySelectorAll('.mc-indice').forEach(li => li.onclick = () => { const o = mots[+li.dataset.k]; dir = o.d; cell[key(o.x, o.y)].inp.focus(); });
+    box.appendChild(ind); wrap.appendChild(box);
+    const aide = document.createElement('button'); aide.className = 'pbtn'; aide.textContent = '💡 Une lettre'; aide.onclick = () => { const vides = Object.values(cell).filter(c => c.inp.value !== c.ch); if (!vides.length) return; const c = vides[Math.floor(Math.random() * vides.length)]; c.inp.value = c.ch; c.el.classList.add('mc-aide'); verif(); };
+    const row = document.createElement('div'); row.className = 'row'; row.style.justifyContent = 'center'; row.appendChild(aide); wrap.appendChild(row); wrap.appendChild(res);
+    function verif() {
+      mots.forEach(o => { const ok = Object.values(cell).filter(c => c.words.includes(o)).every(c => c.inp.value === c.ch); const li = ind.querySelector(`[data-k="${o.k}"]`); if (ok && !li.classList.contains('ok')) sfx && sfx('coin'); li.classList.toggle('ok', ok); if (ok) Object.values(cell).forEach(c => { if (c.words.includes(o)) c.el.classList.add('mc-ok'); }); });
+      const fini = Object.values(cell).every(c => c.inp.value === c.ch);
+      if (fini && !won) { won = true; onWin(); sfx && sfx('success'); }
+      res.textContent = won ? '🎉 Grille complète ! La suite est débloquée ▶' : `${ind.querySelectorAll('.mc-indice.ok').length}/${mots.length} mots trouvés`;
+    }
+    verif();
+    return { destroy() {} };
+  }
+
   window.MiniJeux = {
     create(el, page, onWin, sfx) {
-      const f = { flappy, attrape, taupe, penalty, memory, grattage, pinata }[page.jeu];
+      const f = { flappy, attrape, taupe, penalty, memory, grattage, pinata, motscroises }[page.jeu];
       if (!f) { el.textContent = 'Jeu inconnu : ' + page.jeu; return { destroy() {} }; }
       return f(el, page, onWin, sfx);
     }

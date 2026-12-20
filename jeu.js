@@ -240,7 +240,7 @@
   /* ================= PNJ ================= */
   const npcs = [
     { kind: 'rat', name: 'Ratounet', x: 10, y: 3, home: [3, 1, 44, 2], wander: false, mayor: true },
-    { kind: 'dog', name: 'Désiré', x: 56, y: 4, home: [51, 2, 10, 4], lines: 'chien' },
+    { kind: 'rat', name: 'aRATbe', x: 56, y: 4, home: [51, 2, 10, 4], lines: 'chien' },
     { kind: 'dog', name: 'Pépito', x: 52, y: 32, home: [50, 28, 11, 9], lines: 'chien' },
     { kind: 'cat', name: 'Casimodo', x: 58, y: 31, home: [50, 28, 11, 9], lines: 'chat' },
     { kind: 'cat', name: 'Minou', x: 53, y: 35, home: [50, 28, 11, 9], lines: 'chat' },
@@ -833,16 +833,28 @@
     },
     jeu(el, pg, n, i) {
       const k = gameKey(n, i);
-      curGame = MiniJeux.create(el, pg, () => { if (!save.jeux[k]) { save.jeux[k] = Date.now(); persist(); } ach('revanche'); if (!C.cases.some(c => c._chiffre) && allGames().every(g => save.jeux[g])) ach('gamer'); $('#book-dots').children[i + 1] && renderDotsOnly(); }, sfx);
+      curGame = (pg.jeu === 'blindtest' ? blindInline : MiniJeux.create)(el, pg, () => { if (!save.jeux[k]) { save.jeux[k] = Date.now(); persist(); } ach('revanche'); if (!C.cases.some(c => c._chiffre) && allGames().every(g => save.jeux[g])) ach('gamer'); $('#book-dots').children[i + 1] && renderDotsOnly(); }, sfx);
       if (save.jeux[k]) el.insertAdjacentHTML('afterbegin', '<div style="text-align:center;font-size:9px;color:#2a7;margin-bottom:8px">✅ Déjà gagné · tu peux passer à la suite ▶</div>');
+    },
+    bouquet(el, pg) {
+      const nb = pg.fleurs || 11, F = ['🌹', '🌷', '🌹', '🌸', '🌺', '🌹', '🌷', '🌼', '🌹', '🌸', '🌹'];
+      el.innerHTML = `<div class="bq-wrap"><div class="ptitle">${esc(pg.titre || 'Un bouquet pour toi')}</div><div class="bq-cons" id="bq-cons">Clique sur le bouquet pour ajouter des fleurs 🌹 (0/${nb})</div>
+        <div class="bq" id="bq"><div class="bq-fleurs"></div><div class="bq-papier"></div><div class="bq-noeud">🎀</div></div><div class="bq-carte hidden" id="bq-carte">💌 ${esc(pg.carte || '')}</div></div>`;
+      const ordre = Array.from({ length: nb }, (_, k) => k).sort((a, b) => Math.abs(a - (nb - 1) / 2) - Math.abs(b - (nb - 1) / 2));
+      let n = 0; const box = el.querySelector('.bq-fleurs');
+      el.querySelector('#bq').onclick = () => { if (n >= nb) return; const k = ordre[n], t = nb > 1 ? k / (nb - 1) : 0.5, ang = (-58 + t * 116) * Math.PI / 180, r = 78 + ((k * 37) % 3) * 16 - Math.abs(t - 0.5) * 20;
+        const sp = document.createElement('span'); sp.textContent = F[n % F.length]; sp.style.left = (150 + Math.sin(ang) * r) + 'px'; sp.style.top = (150 - Math.cos(ang) * r) + 'px'; sp.style.setProperty('--rot', (ang * 40) + 'deg'); box.appendChild(sp);
+        const tige = document.createElement('div'); tige.className = 'bq-tige'; tige.style.height = r + 'px'; tige.style.transform = `rotate(${ang}rad)`; box.prepend(tige);
+        n++; sfx(n >= nb ? 'success' : 'blip'); el.querySelector('#bq-cons').textContent = n >= nb ? 'Le bouquet est prêt 💐 Joyeuse Saint-Valentin !' : `Encore ! (${n}/${nb})`;
+        if (n >= nb) { el.querySelector('#bq-carte').classList.remove('hidden'); startFx('coeurs'); } };
     },
     gateau(el, pg) {
       const nb = pg.bougies || 5;
       el.innerHTML = `<div class="cake-wrap"><div class="ptitle">${esc(pg.titre || 'Souffle tes bougies !')}</div><div style="font-family:system-ui;font-size:15px">Clique sur chaque flamme pour la souffler 🌬️</div>
-        <div class="cake"><div class="candles">${Array.from({ length: nb }, () => '<div class="candle"><div class="flame"></div></div>').join('')}</div><div class="layer"></div></div><div class="ptitle" id="cake-msg"></div></div>`;
+        <div class="cake"><div class="candles">${Array.from({ length: nb }, () => '<div class="candle"><div class="flame"></div></div>').join('')}</div><div class="tier2"><i></i></div><div class="layer"><i></i><b></b></div><div class="plate"></div></div><div class="ptitle" id="cake-msg"></div></div>`;
       let off = 0;
       el.querySelectorAll('.candle').forEach(cd => cd.onclick = () => { if (cd.classList.contains('off')) return; cd.classList.add('off'); off++; sfx('blip');
-        if (off === nb) { sfx('success'); el.querySelector('#cake-msg').textContent = '🎉 JOYEUX ANNIVERSAIRE ' + C.prenom.toUpperCase() + ' 🎆'; startFx('feux'); } });
+        if (off === nb) { sfx('success'); el.querySelector('#cake-msg').textContent = pg.message || ('🎉 JOYEUX ANNIVERSAIRE ' + C.prenom.toUpperCase() + ' 🎆'); startFx('feux'); } });
     },
   };
   RENDER.carte = (el, pg) => {
@@ -934,7 +946,7 @@
       ['🎆', 'Les détails', 'Trouver les feux d\'artifice cachés dans le village', save.feux.length >= nbF, save.feux.length + '/' + nbF],
       ['🕺', 'Une danse inoubliable', 'Entrer dans la maison de la danse et dire oui', A('baile')],
       ['🎤', 'Le concert', 'Aller voir Billie à la salle de concert', A('concert')],
-      ['🎧', 'Oreille d\'or', 'Gagner le blind test du concert', A('blindtest')],
+      ['🎧', 'Oreille d\'or', 'Gagner le blind test de la maison 22', A('blindtest')],
       ['💃', 'Reine de la piste', 'Danser au club Le 22h36', A('danse')],
       ['🎬', 'Cinéphile', 'Voir la bande-annonce de L\'HOTISTE jusqu\'au bout', A('cinephile')],
       ['🎓', '5 de GPA', 'Faire 5/5 au quiz de Marius, le prof de SY02', A('prof')],
@@ -1692,7 +1704,7 @@
       $('#scene-title').textContent = `🖤 ${art} · live à Ratville`;
       const pi = (C.bandeSon || []).find(x => x.id === (C.concert && C.concert.chanson));
       if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'concert') return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); $('#scene-msg').textContent = `🎵 ${pi.titre} · ${pi.artiste}`; } else $('#scene-msg').textContent = verrou(pi.src) ? `🔒 ${pi.titre} · la vraie chanson se débloque ${DATE1}` : DEV.on ? `🎵 ajoute ${pi.src} pour entendre ${pi.titre}` : `🎵 ${pi.titre} (le son arrive bientôt)`; });
-      add('🎧 Blind test', blindTest, 'pink'); add('📸 Photo souvenir', photoScene); add('🚪 Sortir', closeScene);
+      add('📸 Photo souvenir', photoScene, 'pink'); add('🚪 Sortir', closeScene);
       say([`Tu entres dans la salle. Des milliers de lumières de téléphones. Et sur scène… ${art} 🖤`, `Quelqu'un te glisse : « C'est ${C.auteur} qui t'a eu la place. Évidemment. »`], () => { if (!save.cartes['tequieromucho']) trouverCarte('tequieromucho', ['…tiens ? Sous ton siège, quelque chose brille. Une carte Pokémon ?!']); });
     } else if (id === 'danse') {
       const D = C.salleDanse || {}; scene.etat = 'attente'; scene.add = add;
@@ -1853,10 +1865,15 @@
         g.fillText(Math.floor(ts * 2) % 2 ? '22 36' : '22:36', 0, 0); g.shadowBlur = 0; const sec = Math.floor(ts); if (sec !== st.lastSec && AC) { st.lastSec = sec; tone(1900, AC.currentTime, 0.03, 'square', 0.05 * vol(), master); } }
       else if (v === 'rue') rue(ts, p * 120, true);
       else if (v === 'silhouette') { rue(ts, 40 + p * 60, false); silhouette(300 + p * 380, 640, 1.2, '#000'); if (Math.random() < 0.006 || (ts > 1 && ts < 1.05)) { st.light = 1; if (AC) noise(1.6, 0.18 * vol(), 260); } }
-      else if (v === 'double') { if (img) { const sw = img.width, sh = sw * BH / BW, sy = Math.max(0, Math.min(img.height - sh, img.height * 0.55 - sh / 2));
-          g.save(); g.beginPath(); g.rect(0, 0, BW / 2 + Math.sin(ts * 3) * 20, BH); g.clip(); g.filter = 'grayscale(1) contrast(1.2)'; cover(img, 0, sy, sw, sh); g.restore();
-          g.save(); g.beginPath(); g.rect(BW / 2 + Math.sin(ts * 3) * 20, 0, BW, BH); g.clip(); g.filter = 'sepia(1) saturate(4) hue-rotate(-40deg) contrast(1.3)'; g.translate(BW, 0); g.scale(-1, 1); cover(img, 0, sy, sw, sh); g.restore(); g.filter = 'none';
-          g.fillStyle = '#eee'; g.beginPath(); let yy = 0; g.moveTo(BW / 2 - 6, 0); while (yy < BH) { yy += 18; g.lineTo(BW / 2 + Math.sin(ts * 3) * 20 + ((yy * 7) % 23) - 11, yy); } g.lineTo(BW / 2 + 14, BH); g.lineTo(BW / 2 + 22, 0); g.fill(); }
+      else if (v === 'double') { if (img) { const s0 = Math.min(BW / img.width, BH / img.height);
+          g.save(); g.filter = 'blur(22px) brightness(0.3) grayscale(0.7)'; cover(img, 0, 0, img.width, img.height); g.restore(); g.filter = 'none';
+          const z = s0 * (0.9 + p * 0.1), w = img.width * z, h = img.height * z, x0 = BW / 2 - w / 2, y0 = BH / 2 - h / 2;
+          g.save(); g.shadowColor = '#000'; g.shadowBlur = 50; g.filter = 'contrast(1.12) brightness(0.95)'; g.drawImage(img, x0, y0, w, h); g.restore(); g.filter = 'none';
+          // double exposition : le reflet rouge qui se décale (la double vie)
+          const dx = 26 + Math.sin(ts * 1.4) * 22, dy = Math.sin(ts * 0.9) * 6;
+          g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.32 + Math.sin(ts * 5) * 0.06; g.filter = 'grayscale(1) sepia(1) saturate(6) hue-rotate(-45deg)'; g.drawImage(img, x0 + dx, y0 + dy, w, h); g.restore(); g.filter = 'none';
+          const vg = g.createRadialGradient(BW / 2, BH / 2, BH * 0.25, BW / 2, BH / 2, BW * 0.65); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.75)'); g.fillStyle = vg; g.fillRect(0, 0, BW, BH);
+          if (Math.random() < 0.04) { g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(0, 0, BW, BH); } }
         else { rue(ts, 80, false); silhouette(520, 640, 1.2, '#000'); g.globalAlpha *= 0.5 + Math.sin(ts * 7) * 0.3; silhouette(760, 640, 1.2, '#5a0f18'); } }
       else if (v === 'yeux') { if (img) { const z = 1.25 + p * 0.45, sw = img.width / z, sh = sw * BH / BW, cx = img.width * 0.66, cy = img.height * 0.53;
           g.filter = 'contrast(1.2) saturate(1.2) brightness(' + (0.9 + Math.sin(ts * 7) * 0.08) + ')'; cover(img, cx - sw / 2, cy - sh / 2, sw, sh); g.filter = 'none'; g.fillStyle = 'rgba(120,0,0,0.12)'; g.fillRect(0, 0, BW, BH); }
@@ -2031,6 +2048,34 @@
       g.fillStyle = '#fff'; g.font = '6px monospace'; g.fillText('Ethan', 152, 124);
       if (dance) for (let k = 0; k < 6; k++) pattern(g, HEART, 90 + ((k * 23 + s * 30) % 40), 84 - ((s * 25 + k * 15) % 60), { x: cols[k % 4] }, 1);
     }
+  }
+  function blindInline(el, pg, onWin) {
+    el.innerHTML = `<div class="mj"><div class="ptitle">${esc(pg.titre || 'Blind test')}</div><div class="cons">${esc(pg.consigne || '')}</div><div class="bt-zone"><div class="bt-platine">🎧</div><button class="pbtn pink" id="bt-go">▶ Lancer le blind test</button></div><div class="res" id="bt-res"></div></div>`;
+    const zone = el.querySelector('.bt-zone'); let a = null, dead = false;
+    const stopA = () => { if (a) { a.pause(); a = null; setBgm(true); } };
+    const go = () => {
+      zone.innerHTML = '<div class="riddle-q">⏳ Je prépare les vinyles…</div>';
+      const items = (C.bandeSon || []).filter(x => x.src && !x.pasBlindTest && x.id !== C.musiqueFond);
+      Promise.all(items.map(pi => fichierDispo(pi.src).then(u => u ? Object.assign({ u }, pi) : null))).then(list => {
+        if (dead) return; const ok = list.filter(Boolean);
+        if (ok.length < 2) { zone.innerHTML = `<div class="riddle-q">${items.some(x => verrou(x.src)) ? `🔒 Les chansons se débloquent ${DATE1}.` : 'Les chansons arrivent bientôt 🎵'}</div>`; return; }
+        const rounds = ok.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(5, ok.length)), goal = Math.min(pg.objectif || 4, rounds.length); let i = 0, score = 0;
+        const show = () => {
+          stopA(); if (dead) return;
+          if (i >= rounds.length) { const win = score >= goal; if (win) { ach('blindtest'); onWin(); } sfx(win ? 'success' : 'error');
+            zone.innerHTML = `<div class="bt-platine">${win ? '🏆' : '🎧'}</div><div class="riddle-q">${score}/${rounds.length} · ${win ? 'Oreille d\'or ! Tu connais nos sons par cœur 🎶' : `Presque ! Il en faut ${goal} sur ${rounds.length}. Réessaie 🎶`}</div><button class="pbtn pink" id="bt-go">🔁 Rejouer</button>`;
+            zone.querySelector('#bt-go').onclick = go; return; }
+          const good = rounds[i]; const opts = [good].concat(ok.filter(x => x !== good).sort(() => Math.random() - 0.5).slice(0, 3)).sort(() => Math.random() - 0.5);
+          a = new Audio(good.u); a.volume = Math.max(0.25, R().mus / 100); setBgm(false); a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(30, (a.duration || 60) * 0.3); } catch (e) {} if (!dead) a.play().catch(() => {}); }, { once: true });
+          zone.innerHTML = `<div class="bt-platine tourne">💿</div><div class="riddle-q">Extrait ${i + 1}/${rounds.length} · c'est quoi ce son ? 🎶</div><div class="qchoix bt">${opts.map((o, k) => `<button class="pbtn" data-k="${k}">${esc(o.titre)}<small>${esc(o.artiste || '')}</small></button>`).join('')}</div><div class="riddle-msg" id="bt-msg"></div>`;
+          zone.querySelectorAll('.qchoix button').forEach(b => b.onclick = () => { const o = opts[+b.dataset.k], g = o === good; if (g) score++; sfx(g ? 'coin' : 'error');
+            zone.querySelectorAll('.qchoix button').forEach(x => { x.disabled = true; if (opts[+x.dataset.k] === good) x.classList.add('pink'); }); zone.querySelector('#bt-msg').textContent = g ? '✅ Évidemment !' : `❌ C'était ${good.titre}`; setTimeout(() => { i++; show(); }, 1400); });
+        };
+        show();
+      });
+    };
+    el.querySelector('#bt-go').onclick = go;
+    return { destroy() { dead = true; stopA(); } };
   }
   function blindTest() {
     const items = (C.bandeSon || []).filter(x => x.src && !x.pasBlindTest && x.id !== C.musiqueFond);

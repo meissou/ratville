@@ -308,3 +308,52 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 .carte-dos .cd-logo { font-size: 40px; filter: drop-shadow(0 2px 0 #1a2f66); }
 .carte-dos b { font-size: 12px; text-shadow: 0 2px 0 #1a2f66; }
 .carte-dos span { font-size: 9px; line-height: 1.7; background: rgba(0,0,0,.35); padding: 8px; border-radius: 8px; }
+
+/* mots croisés */
+.mc { --mc: clamp(22px, 3.1vw, 34px); }
+.mc-box { display: flex; gap: 18px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 8px 0; }
+.mc-grid { display: grid; gap: 2px; background: transparent; }
+.mc-vide { width: var(--mc); height: var(--mc); }
+.mc-case { position: relative; width: var(--mc); height: var(--mc); background: #fffdf7; border: 2px solid #3a3a52; border-radius: 3px; box-sizing: border-box; }
+.mc-case input { width: 100%; height: 100%; border: 0; background: transparent; text-align: center; font: 700 calc(var(--mc) * .5) 'Press Start 2P', monospace; color: #2b2b3a; text-transform: uppercase; padding: 0; outline: none; caret-color: #c2185b; }
+.mc-n { position: absolute; left: 1px; top: 0; font-size: 7px; color: #c2185b; font-family: system-ui, sans-serif; font-weight: 700; pointer-events: none; }
+.mc-case.mc-hl { background: #ffe3ef; }
+.mc-case.mc-cur { background: #ffc2db; border-color: #c2185b; }
+.mc-case.mc-ok { background: #d8f5df; border-color: #2a7a4a; }
+.mc-case.mc-ok input { color: #1d6b3d; }
+.mc-case.mc-aide input { color: #b06a00; }
+.mc-indices { max-width: 330px; font: 13px/1.45 system-ui, sans-serif; text-align: left; }
+.mc-t { font: 9px 'Press Start 2P', monospace; color: #c2185b; margin: 6px 0 4px; }
+.mc-indice { padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.mc-indice.on { background: #ffe3ef; }
+.mc-indice.ok { color: #2a7a4a; text-decoration: line-through; }
+.mc-indice i { color: #888; font-size: 11px; }
+
+/* gâteau plus gourmand */
+.cake { height: 230px; }
+.cake .layer { background: linear-gradient(#f7b6cf 0 55%, #f39abd 55% 62%, #f7b6cf 62%); height: 96px; bottom: 14px; }
+.cake .layer::after { height: 22px; }
+.cake .layer i { position: absolute; left: 10px; right: 10px; top: 20px; height: 14px; background: radial-gradient(circle, #fff 0 5px, transparent 6px) 0 0/26px 14px repeat-x; z-index: 1; }
+.cake .layer b { position: absolute; inset: 44px 12px 10px; background: radial-gradient(circle, #5ad1ff 0 2px, transparent 3px) 0 0/18px 14px, radial-gradient(circle, #ffd65a 0 2px, transparent 3px) 9px 7px/18px 14px; }
+.cake .tier2 { position: absolute; left: 70px; right: 70px; bottom: 110px; height: 56px; background: #ffe0ec; border: 4px solid #3a3a52; border-radius: 10px; }
+.cake .tier2 i { position: absolute; left: -4px; right: -4px; top: -4px; height: 18px; background: #fff; border: 4px solid #3a3a52; border-radius: 10px 10px 14px 14px; }
+.cake .candles { bottom: 166px; gap: 18px; }
+.cake .plate { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: #e8e2f0; border: 4px solid #3a3a52; border-radius: 50%; }
+.candle:hover { filter: brightness(1.1); }
+/* bouquet de la Saint-Valentin */
+.bq-wrap { text-align: center; }
+.bq-cons { font: 15px system-ui, sans-serif; margin: 4px 0; }
+.bq { position: relative; width: 300px; height: 320px; margin: 6px auto 0; cursor: pointer; }
+.bq-fleurs { position: absolute; inset: 0; }
+.bq-fleurs span { position: absolute; font-size: 40px; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); animation: bqPop .45s cubic-bezier(.2,1.6,.4,1); filter: drop-shadow(0 2px 0 rgba(0,0,0,.15)); z-index: 2; }
+.bq-tige { position: absolute; left: 149px; bottom: 170px; width: 3px; background: #3f8a3a; transform-origin: 50% 100%; z-index: 1; }
+.bq-papier { position: absolute; left: 75px; top: 150px; width: 150px; height: 160px; background: linear-gradient(90deg, #f6c7d8, #ffe3ec 50%, #f1b5ca); clip-path: polygon(0 0, 100% 0, 58% 100%, 42% 100%); border-top: 4px solid #d9668f; z-index: 3; }
+.bq-noeud { position: absolute; left: 50%; top: 228px; transform: translateX(-50%); font-size: 36px; z-index: 4; }
+.bq-carte { display: inline-block; margin-top: 10px; padding: 14px 18px; background: #fffdf7; border: 3px solid #c2185b; border-radius: 10px; font: 22px "Caveat", cursive; color: #8a1240; transform: rotate(-2deg); animation: bqCarte .6s; }
+@keyframes bqCarte { from { transform: scale(0) rotate(-2deg); } }
+@keyframes bqPop { from { transform: translate(-50%, -50%) scale(0); } }
+/* blind test dans la maison 22 */
+.bt-zone { margin-top: 10px; text-align: center; }
+.bt-platine { font-size: 54px; margin: 6px 0; }
+.bt-platine.tourne { animation: btTourne 1.6s linear infinite; display: inline-block; }
+@keyframes btTourne { to { transform: rotate(360deg); } }
