@@ -67,6 +67,7 @@
       const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64d(d.sel), iterations: d.iter, hash: 'SHA-256' }, base, 256));
       const tout = JSON.parse(new TextDecoder().decode(await aesDec(b64e(bits), b64d(d.coffre))));
       Object.assign(cles, tout); try { sessionStorage.setItem(DEVK, JSON.stringify(tout)); } catch (e) {}
+      if (tout[1]) garder(1, tout[1]); // musiques, cartes, photo de Sharkai : débloquées pour toujours sur ce navigateur
       await toutLire(); return true;
     } catch (e) { return false; }
   }
