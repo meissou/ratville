@@ -84,7 +84,7 @@
     if (bgAudio) bgAudio.volume = Math.min(1, R().mus / 100);
   }
   function applyPiste() {
-    const pi = (C.bandeSon || []).find(x => x.id === R().piste);
+    const pi = (C.bandeSon || []).find(x => x.id === (C.musiqueFond || R().piste));
     if (bgAudio) { bgAudio.pause(); bgAudio = null; } pisteOk = false;
     if (pi && pi.src) {
       const a = new Audio(); a.loop = true; bgAudio = a; a.volume = Math.min(1, R().mus / 100);
@@ -194,13 +194,14 @@
   place('yurt', 60, 51, 2, 2, true); for (let j = 51; j < 53; j++) for (let i = 60; i < 62; i++) things[I(i, j)] = { type: 'yurt' };
   place('flagLGBT', 50, 1, 1, 2, true);
   // quartier de la nuit (à l'est) : salle de concert + boîte de nuit
-  rect(ground, 62, 8, 17, 2, 1); rect(ground, 62, 24, 17, 2, 1); rect(ground, 62, 40, 17, 2, 1); rect(ground, 63, 8, 2, 34, 1);
+  rect(ground, 62, 8, 17, 2, 1); rect(ground, 62, 24, 17, 2, 1); rect(ground, 62, 40, 17, 2, 1); rect(ground, 63, 8, 2, 46, 1); rect(ground, 62, 51, 34, 2, 1);
   const BLDG = [
     { id: 'concert', x: 66, y: 11, w: 12, h: 8, front: { x: 71, y: 19 } },
     { id: 'club', x: 67, y: 29, w: 10, h: 7, front: { x: 71, y: 36 } },
     { id: 'cinema', x: 81, y: 28, w: 12, h: 8, front: { x: 86, y: 36 } },
     { id: 'cheval', x: 81, y: 16, w: 5, h: 3, front: { x: 83, y: 19 }, len: 1 },
     { id: 'carabine', x: 89, y: 16, w: 5, h: 3, front: { x: 91, y: 19 }, len: 1 },
+    { id: 'danse', x: 82, y: 44, w: 10, h: 6, front: { x: 86, y: 50 }, len: 2 },
   ];
   // fête foraine (en haut à droite) + cinéma
   rect(ground, 78, 8, 18, 2, 1); rect(ground, 78, 24, 18, 2, 1); rect(ground, 78, 40, 18, 2, 1);
@@ -213,7 +214,7 @@
   const STANDS = [[80, 13], [83, 13], [89, 13], [92, 13]];
   STANDS.forEach(([x, y], k) => { place('stand', x, y, 3, 2, true, { k }); for (let j = y; j < y + 2; j++) for (let i = x; i < x + 3; i++) things[I(i, j)] = { type: 'bouffe', k }; });
   [[94, 8], [80, 9]].forEach(([x, y]) => place('lamp', x, y, 1, 1, true));
-  place('pine', 80, 44, 1, 2, true); place('pine', 94, 44, 1, 2, true); place('cherry', 85, 45, 2, 2, true); place('cherry', 90, 47, 2, 2, true); place('bench', 87, 50, 2, 1, true);
+  place('pine', 79, 44, 1, 2, true); place('pine', 94, 44, 1, 2, true); place('cherry', 79, 48, 2, 2, true); place('cherry', 93, 47, 2, 2, true); place('lamp', 85, 50, 1, 1, true); place('lamp', 88, 50, 1, 1, true);
   place('cherry', 70, 44, 2, 2, true); place('bench', 72, 50, 2, 1, true); place('cherry', 66, 26, 2, 2, true); place('cherry', 75, 26, 2, 2, true);
 
   // panneaux
@@ -228,6 +229,7 @@
   signs.push({ x: 69, y: 37, txt: () => ['🪩 CLUB LE 22H36', 'Ouvert toute la nuit. Dress code : être sucrée.', 'Videur : « Toi tu rentres. T\'es sur la liste de ' + C.auteur + '. »'] });
   signs.push({ x: 85, y: 22, txt: () => ['🎡 FÊTE FORAINE DE RATVILLE', 'Grande roue, manège, barbe à papa… et deux stands de jeux.', '🏇 Course de chevaux + 🎯 Carabine : gagne aux DEUX pour remporter la GROSSE PELUCHE 🦈'] });
   signs.push({ x: 85, y: 37, txt: () => ['🎬 CINÉMA DE RATVILLE', 'À l\'affiche : « La Femme de ménage » et « L\'HOTISTE » (un film à se glacer le sang).'] });
+  signs.push({ x: 84, y: 51, txt: () => ['💃 LA MAISON DE LA DANSE', 'Une seule personne à l\'intérieur. Elle t\'attend.', 'Tenue correcte exigée : ton plus beau sourire.'] });
   signs.push({ x: 11, y: 46, txt: () => ['🍎🥭 LE VERGER DE RATVILLE', 'Pommes, litchis et mangues. Oui, en plein hiver. C\'est magique, cherche pas.', 'Approche-toi d\'un arbre et appuie sur Espace pour cueillir.'] });
   signs.forEach(s => { place('sign', s.x, s.y, 1, 1, true); things[I(s.x, s.y)] = { type: 'sign', s }; });
 
@@ -264,6 +266,12 @@
   if (SP.manok) npcs.push({ kind: 'human', sp: 'manok', name: SP.manok.nom, x: 58, y: 8, home: [48, 8, 14, 2], palObj: spPal('#1a1a1a', '#d9a57a', '#2a2a2a', '#ffd65a', '#3a3a3a') });
   if (SP.emma) npcs.push({ kind: 'human', sp: 'emma', name: SP.emma.nom, x: 20, y: 25, home: [3, 25, 43, 2], palObj: spPal('#c98a3a', '#f6d2b5', '#f2a6c4', '#ffffff', '#5b8fd6') });
   if (SP.elena) npcs.push({ kind: 'human', sp: 'elena', name: SP.elena.nom, x: 30, y: 17, home: [3, 17, 43, 2], palObj: spPal('#2a1a10', '#f2c6a0', '#e0435a', '#ffd65a', '#2a2a5a') });
+  if (SP.anouk) npcs.push({ kind: 'human', sp: 'anouk', name: SP.anouk.nom, x: 14, y: 9, home: [3, 9, 43, 2], palObj: spPal('#7a4a2e', '#f6d2b5', '#8a6ad1', '#ffffff', '#2a2a5a') });
+  if (SP.mimi) npcs.push({ kind: 'human', sp: 'mimi', name: SP.mimi.nom, x: 36, y: 33, home: [3, 33, 43, 2], palObj: spPal('#222', '#f2c6a0', '#f2a6c4', '#ffd65a', '#3a3a3a') });
+  if (SP.enzo) npcs.push({ kind: 'human', sp: 'enzo', name: SP.enzo.nom, x: 10, y: 41, home: [3, 41, 43, 2], palObj: spPal('#3b2219', '#d9a57a', '#3fb0b0', '#222', '#2a2a5a') });
+  if (SP.marius) npcs.push({ kind: 'human', sp: 'marius', name: SP.marius.nom, x: 55, y: 5, home: [51, 2, 10, 4], palObj: spPal('#c98a3a', '#f6d2b5', '#1d4fa0', '#e0435a', '#ffffff') });
+  if (SP.tiramisu) npcs.push({ kind: 'human', sp: 'tiramisu', name: SP.tiramisu.nom, x: 55, y: 45, home: [50, 43, 11, 7], palObj: spPal('#5a3a22', '#f2c6a0', '#7a4a2e', '#f3ead2', '#3a2a1a'), toque: true });
+  if (SP.lucie) npcs.push({ kind: 'human', sp: 'lucie', name: SP.lucie.nom, x: 26, y: 33, home: [3, 33, 43, 2], palObj: spPal('#f2d27a', '#f6d2b5', '#e0435a', '#ffffff', '#5b8fd6'), blonde: true });
   npcs.forEach(n => { n.x0 = n.x; n.y0 = n.y; n.px = n.x * T; n.py = n.y * T; n.dir = 'down'; n.moving = false; n.wait = 60 + Math.random() * 200; n.flip = false; });
   const npcAt = (x, y) => npcs.find(n => !n.follow && (n.x === x && n.y === y) || (n.moving && n.tx === x && n.ty === y));
 
@@ -415,6 +423,15 @@
       poster(x0 + W - 36, y0 + 34, (px, py) => { f(c, px, py, 9, 42, '#0f1a12'); for (let k = 0; k < 42; k += 3) f(c, px + 8 + (k % 6 ? 1 : 0), py + k, 2, 3, '#fff'); disc(c, px + 19, py + 14, 7, '#c98a6a'); f(c, px + 15, py + 12, 3, 2, '#222'); f(c, px + 21, py + 12, 3, 2, '#222'); f(c, px + 16, py + 18, 6, 1, '#fff'); }, '#151515', "L'HOTISTE", '');
       const dx = x0 + W / 2 - 14, dy = y0 + H - 30; f(c, dx - 2, dy - 2, 32, 32, outl); f(c, dx, dy, 13, 30, '#3a0a10'); f(c, dx + 15, dy, 13, 30, '#3a0a10'); f(c, dx + 10, dy + 14, 2, 4, '#ffd65a'); f(c, dx + 16, dy + 14, 2, 4, '#ffd65a');
       b.lights = []; for (let k = x0 + 30; k < x0 + W - 28; k += 5) { b.lights.push([k, y0 + 11]); b.lights.push([k, y0 + 28]); }
+    } else if (b.id === 'danse') {
+      f(c, x0, y0 + 10, W, H - 10, outl); f(c, x0 + 2, y0 + 12, W - 4, H - 14, '#f3d9e4'); for (let k = x0 + 6; k < x0 + W - 4; k += 8) f(c, k, y0 + 14, 1, H - 18, '#e8c3d3');
+      for (let k = 0; k < W + 8; k += 8) { f(c, x0 - 4 + k, y0, 8, 12, (k / 8) % 2 ? '#fff' : '#c2185b'); } f(c, x0 - 4, y0 + 11, W + 8, 2, outl);
+      f(c, x0 + 22, y0 + 16, W - 44, 16, '#2a0f24'); c.font = 'bold 7px monospace'; c.textAlign = 'center'; c.fillStyle = '#ffd65a'; c.fillText('LA DANSE', x0 + W / 2, y0 + 27);
+      [[x0 + 8, y0 + 36], [x0 + W - 30, y0 + 36]].forEach(([px, py]) => { f(c, px - 1, py - 1, 24, 22, outl); f(c, px, py, 22, 20, '#ffe9a8'); f(c, px + 10, py, 2, 20, outl); f(c, px, py + 9, 22, 2, outl);
+        f(c, px + 3, py + 6, 3, 8, '#c2185b'); f(c, px + 3, py + 4, 3, 2, '#f2d27a'); f(c, px + 15, py + 6, 3, 8, '#2a2a3a'); f(c, px + 15, py + 4, 3, 2, '#3b2219'); });
+      const dx = x0 + W / 2 - 14, dy = y0 + H - 34; f(c, dx - 2, dy - 2, 32, 36, outl); f(c, dx, dy, 13, 34, '#8a1f4a'); f(c, dx + 15, dy, 13, 34, '#8a1f4a'); disc(c, dx + 14, dy - 8, 5, '#ffd65a'); pattern(c, HEART, dx + 11, dy - 11, { x: '#c2185b' }, 1);
+      f(c, dx + 9, dy + 16, 2, 3, '#ffd65a'); f(c, dx + 17, dy + 16, 2, 3, '#ffd65a');
+      b.lights = []; for (let k = x0 + 24; k < x0 + W - 22; k += 5) { b.lights.push([k, y0 + 15]); b.lights.push([k, y0 + 31]); }
     } else if (b.id === 'cheval' || b.id === 'carabine') {
       const cheval = b.id === 'cheval', aw = cheval ? '#2f9a4e' : '#e0435a';
       f(c, x0, y0 + 10, W, H - 10, outl); f(c, x0 + 2, y0 + 12, W - 4, H - 14, '#f6ead0');
@@ -561,6 +578,8 @@
     ['sharkai', '🦈', 'Reine de la fête', 'Gagner la grosse peluche à la fête foraine'],
     ['cartes', '🃏', 'Attrapez-les toutes', 'Trouver les 6 cartes Pokémon'],
     ['cinephile', '🎬', 'Cinéphile', 'Voir la bande-annonce de L\'HOTISTE en entier'],
+    ['baile', '🕺', 'Baile inolvidable', 'Danser avec Meïssou dans la maison de la danse'],
+    ['jalouse', '😤', 'Même pas jalouse', 'Entendre tous les prétendants de Meïssou'],
   ];
   function ach(id) {
     if (save.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
@@ -808,8 +827,9 @@
   function openSac() {
     const bonsU = Object.keys(save.bons).length;
     openModal(`<h2>🎒 Ton sac</h2><div>Lettres trouvées :</div><div class="sac-letters">${save.sac.length ? save.sac.map(s => `<div class="sac-letter" title="maison ${s.n}">${esc(s.l)}</div>`).join('') : '<span style="font-family:system-ui;font-size:14px">Rien pour l\'instant… cherche bien 👀</span>'}</div>
-      <div>Fruits cueillis : 🍎 ${save.fruits.pomme || 0} · litchis ${save.fruits.litchi || 0} · 🥭 ${save.fruits.mangue || 0}</div><div style="margin-top:8px">Bons utilisés : ${bonsU}</div><div style="margin-top:8px">Jeux gagnés : ${Object.keys(save.jeux).length}</div><h2 style="margin-top:22px">🏆 Succès ${Object.keys(save.ach).length}/${ACH.length}</h2><div class="achs">${ACH.map(([id, e, nom, d]) => save.ach[id] ? `<div class="ach on"><span>${e}</span><b>${esc(nom)}</b><small>${esc(d)}</small></div>` : `<div class="ach"><span>❔</span><b>???</b><small>${esc(d)}</small></div>`).join('')}</div><div class="row" style="margin-top:20px"><button class="pbtn" id="sac-x">Fermer</button></div>`);
+      <div>Fruits cueillis : 🍎 ${save.fruits.pomme || 0} · litchis ${save.fruits.litchi || 0} · 🥭 ${save.fruits.mangue || 0}</div><div style="margin-top:8px">Bons utilisés : ${bonsU}</div><div style="margin-top:8px">Jeux gagnés : ${Object.keys(save.jeux).length}</div><div class="row" style="margin-top:14px"><button class="pbtn pink" id="sac-q">📜 Voir les quêtes</button></div><h2 style="margin-top:22px">🏆 Succès ${Object.keys(save.ach).length}/${ACH.length}</h2><div class="achs">${ACH.map(([id, e, nom, d]) => save.ach[id] ? `<div class="ach on"><span>${e}</span><b>${esc(nom)}</b><small>${esc(d)}</small></div>` : `<div class="ach"><span>❔</span><b>???</b><small>${esc(d)}</small></div>`).join('')}</div><div class="row" style="margin-top:20px"><button class="pbtn" id="sac-x">Fermer</button></div>`);
     $('#sac-x').onclick = closeModal;
+    $('#sac-q').onclick = () => { closeModal(); openQuetes(); };
     if (C.cartes) { const box = document.createElement('div'); box.innerHTML = `<h2 style="margin-top:22px">🃏 Cartes ${Object.keys(save.cartes).length}/${C.cartes.length}</h2><div class="cartes-grid"></div>`;
       const g = box.querySelector('.cartes-grid');
       C.cartes.forEach(c => { const d = document.createElement('button'); d.className = 'carte-mini' + (save.cartes[c.id] ? ' ok' : '');
@@ -819,8 +839,37 @@
       if (save.sharkai) box.insertAdjacentHTML('beforeend', `<div style="margin-top:14px">🦈 Sharkai, ta peluche de la fête foraine, te suit partout.</div>`);
       $('#sac-x').parentNode.before(box); }
   }
+  function openQuetes() {
+    const A = (id) => !!save.ach[id], nbO = Object.keys(save.opened).length, nbF = (C.feuxCaches && C.feuxCaches.nombre) || 11, nbC = (C.cartes || []).length;
+    const tot = Object.values(save.fruits || {}).reduce((a, b) => a + b, 0);
+    const side = [
+      ['🦈', 'La grosse peluche', 'Gagner la course de chevaux ET la carabine à la fête foraine', !!save.sharkai, (save.fete.cheval ? 1 : 0) + (save.fete.carabine ? 1 : 0) + '/2'],
+      ['🃏', 'Attrapez-les toutes', 'Trouver les cartes Pokémon cachées partout', Object.keys(save.cartes).length >= nbC, Object.keys(save.cartes).length + '/' + nbC],
+      ['🎆', 'Les détails', 'Trouver les feux d\'artifice cachés dans le village', save.feux.length >= nbF, save.feux.length + '/' + nbF],
+      ['🕺', 'Une danse inoubliable', 'Entrer dans la maison de la danse et dire oui', A('baile')],
+      ['🎤', 'Le concert', 'Aller voir Billie à la salle de concert', A('concert')],
+      ['🎧', 'Oreille d\'or', 'Gagner le blind test du concert', A('blindtest')],
+      ['💃', 'Reine de la piste', 'Danser au club Le 22h36', A('danse')],
+      ['🎬', 'Cinéphile', 'Voir la bande-annonce de L\'HOTISTE jusqu\'au bout', A('cinephile')],
+      ['🎓', '5 de GPA', 'Faire 5/5 au quiz du prof de SY02', A('prof')],
+      ['😤', 'Même pas jalouse', 'Écouter tous ceux qui veulent te voler ta copine', A('jalouse')],
+      ['🧸', 'Doudou adopté', 'Se faire suivre par Georgie', A('georgie')],
+      ['🍎', 'Cueilleuse pro', 'Cueillir 11 fruits', A('cueilleuse'), Math.min(tot, 11) + '/11'],
+      ['⛺', 'Oulan bator', 'Trouver la yourte secrète', A('oulan')],
+    ];
+    const done = side.filter(x => x[3]).length;
+    const li = ([e, nom, d, ok, prog]) => `<div class="quete${ok ? ' ok' : ''}"><span>${ok ? '✅' : e}</span><div><b>${esc(nom)}</b><small>${esc(d)}</small></div>${prog && !ok ? `<i>${prog}</i>` : ''}</div>`;
+    openModal(`<h2>📜 Quêtes</h2>
+      <h3>⭐ Quête principale</h3>
+      <div class="quete main${save.fin ? ' ok' : ''}"><span>${save.fin ? '💋' : '💗'}</span><div><b>Un an avec ${esc(C.auteur)}</b><small>Ouvrir les 26 maisons, une par jour. La dernière cache le plus important : le hand placement et le bisou 💋</small></div><i>${nbO}/26</i></div>
+      <h3 style="margin-top:16px">✨ Quêtes secondaires ${done}/${side.length}</h3><div class="quetes">${side.map(li).join('')}</div>
+      <div style="font-size:12px;opacity:.8;margin-top:10px;font-family:system-ui">Tout ce qui est hors des maisons, c'est du bonus. Mais les détails comptent 👀</div>
+      <div class="row" style="margin-top:14px"><button class="pbtn" id="qu-sac">🎒 Sac</button><button class="pbtn pink" id="qu-x">Fermer</button></div>`);
+    $('#qu-x').onclick = closeModal; $('#qu-sac').onclick = () => { closeModal(); openSac(); };
+  }
   $('#b-album').onclick = () => { initAudio(); if (!uiBusy()) openAlbum(); };
   $('#b-sac').onclick = () => { initAudio(); if (!uiBusy()) openSac(); };
+  $('#b-quetes').onclick = () => { initAudio(); if (!uiBusy()) openQuetes(); };
   $('#b-set').onclick = () => { initAudio(); openSettings(); };
 
   /* ================= INTERACTION ================= */
@@ -875,9 +924,10 @@
       return;
     }
     if (np.sp && C.speciaux && C.speciaux[np.sp]) { const S = C.speciaux[np.sp];
+      save.talked['sp-' + np.sp] = 1; persist(); if (['anouk', 'mimi', 'enzo', 'marius', 'tiramisu', 'lucie'].filter(k => SP[k]).every(k => save.talked['sp-' + k])) ach('jalouse');
       if (np.sp === 'elena') say([fill(pickNoRepeat('sp-elena-c', S.crie)), fill(pickNoRepeat('sp-elena', S.lignes))]);
       else say(pickNoRepeat('sp-' + np.sp, S.lignes).map(fill));
-      bubbles.push({ who: np, e: { juliette: '😏', manok: '💪', emma: '🥺', elena: '💗' }[np.sp] || '💗', t: 90 }); return; }
+      bubbles.push({ who: np, e: { juliette: '😏', manok: '💪', emma: '🥺', elena: '💗', anouk: '😍', mimi: '🙈', enzo: '🌙', marius: '⚽', tiramisu: '🍰', lucie: '🚪' }[np.sp] || '💗', t: 90 }); setTimeout(() => bubbles.push({ who: P, e: ['😤', '😒', '🙄', '😠'][Math.random() * 4 | 0], t: 90 }), 600); return; }
     if (np.sharkai) { const pe = (C.fete && C.fete.peluche) || {}; say([pickNoRepeat('sharkai', pe.lignes || ['🦈'])]); bubbles.push({ who: np, e: '🦈', t: 90 }); return; }
     if (np.fin) { say([fill(pickNoRepeat('fin', np.finLignes || ['💗']))]); bubbles.push({ who: np, e: '💗', t: 90 }); bubbles.push({ who: P, e: '💗', t: 90 }); return; }
     if (np.name === 'Le prof de SY02' && C.quizVillage) { say([`${np.name} : ` + fill(pickNoRepeat('refus', C.refus || ['…'])), `${np.name} : Bon. Petite interro surprise ? 5 questions. Je veux du 5 de GPA, faillotte.`], () => quizVillage()); return; }
@@ -920,6 +970,7 @@
     if (dlg && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) { e.preventDefault(); advanceDlg(); return; }
     if (e.code === 'Escape') { if (!$('#lightbox').classList.contains('hidden')) $('#lightbox').classList.add('hidden'); else if (modalOpen()) closeModal(); else if (bookOpen()) closeBook(); else if (sceneOpen()) closeScene(); return; }
     if (bookOpen() && !curGame) { if (e.code === 'ArrowRight') $('#book-next').click(); if (e.code === 'ArrowLeft') $('#book-prev').click(); return; }
+    if (sceneOpen() && scene && scene.id === 'danse' && !dlg && !modalOpen() && (e.key || '').toLowerCase() === 'q') { e.preventDefault(); danseQ(); return; }
     if (uiBusy()) return;
     if (KMAP[e.code]) { keys[KMAP[e.code]] = true; P.path = []; P.after = null; e.preventDefault(); }
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') { e.preventDefault(); interact(); }
@@ -1014,7 +1065,7 @@
     if (uiBusy() || P.moving) { el.classList.add('hidden'); return; }
     const { x, y } = facing(); let txt = '';
     if (inMap(x, y)) { const n = owner[I(x, y)]; if (n) txt = `Espace : ${isUnlocked(n) ? 'entrer dans la maison ' + n : 'frapper à la porte ' + n}`;
-      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : entrer dans la yourte ?!', sign: 'Espace : lire le panneau', concert: 'Espace : entrer au concert 🎤', club: 'Espace : entrer au 22h36 🪩', cinema: 'Espace : entrer au cinéma 🎬', cheval: 'Espace : jouer à la course de chevaux 🏇', carabine: 'Espace : jouer à la carabine 🎯', bouffe: 'Espace : acheter un truc 🍭' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
+      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : entrer dans la yourte ?!', sign: 'Espace : lire le panneau', concert: 'Espace : entrer au concert 🎤', club: 'Espace : entrer au 22h36 🪩', cinema: 'Espace : entrer au cinéma 🎬', cheval: 'Espace : jouer à la course de chevaux 🏇', carabine: 'Espace : jouer à la carabine 🎯', bouffe: 'Espace : acheter un truc 🍭', danse: 'Espace : entrer dans la maison de la danse 💃' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
     el.textContent = txt; el.classList.toggle('hidden', !txt);
   }
 
@@ -1056,7 +1107,7 @@
       const mx = 92 * T, my = 2 * T; f(ctx, mx - 44, my + 8, 88, 10, '#ff7eb6'); for (let k = 0; k < 11; k++) f(ctx, mx - 44 + k * 8, my + 4, 8, 6, k % 2 ? '#fff' : '#e0435a'); f(ctx, mx - 3, my - 6, 6, 10, '#d8b04a');
       for (let k = 0; k < 5; k++) { const a = t / 900 + k * 1.256, hx = mx + Math.cos(a) * 34, hy = my + 40 + Math.sin(a) * 6 + Math.sin(t / 200 + k) * 2; f(ctx, hx, my + 18, 1, hy - my - 18, '#d8b04a'); f(ctx, hx - 5, hy, 10, 5, ['#fff', '#8a5a32', '#f2a6c4', '#5ad1ff', '#ffd65a'][k]); f(ctx, hx + 3, hy - 3, 3, 3, ['#fff', '#8a5a32', '#f2a6c4', '#5ad1ff', '#ffd65a'][k]); } }
     // néons du quartier de la nuit
-    BLDG.forEach(b => (b.lights || []).forEach(([lx, ly], k) => { if ((Math.floor(t / 200) + k) % 3) f(ctx, lx, ly, 2, 2, b.id === 'club' ? ['#ff4fa3', '#5ad1ff', '#b98aff'][k % 3] : '#ffe27a'); }));
+    BLDG.forEach(b => (b.lights || []).forEach(([lx, ly], k) => { if ((Math.floor(t / 200) + k) % 3) f(ctx, lx, ly, 2, 2, b.id === 'club' ? ['#ff4fa3', '#5ad1ff', '#b98aff'][k % 3] : b.id === 'danse' ? ['#ff6fa8', '#ffd65a'][k % 2] : '#ffe27a'); }));
     // entités triées par y
     const ents = npcs.map(n => ({ y: n.py, d: () => drawNpc(n) })).concat([{ y: P.py, d: drawPlayer }]).sort((a, b) => a.y - b.y);
     ents.forEach(e => e.d());
@@ -1103,7 +1154,7 @@
   }
   function drawNpc(n) {
     f(ctx, n.px + 3, n.py + 14, 10, 2, 'rgba(0,0,0,.15)');
-    if (n.kind === 'human') { drawChar(ctx, n.palObj || PALS[n.pal], n.dir, n.moving ? (Math.floor((n.px + n.py) / 8) % 2) : 0, n.px + 2, n.py - 1, 1, n.curly ? 'boucles' : undefined);
+    if (n.kind === 'human') { drawChar(ctx, n.palObj || PALS[n.pal], n.dir, n.moving ? (Math.floor((n.px + n.py) / 8) % 2) : 0, n.px + 2, n.py - 1, 1, n.curly ? 'boucles' : undefined); if (n.toque) { f(ctx, n.px + 4, n.py - 4, 8, 3, '#fff'); f(ctx, n.px + 3, n.py - 7, 10, 4, '#fff'); f(ctx, n.px + 4, n.py - 2, 8, 1, '#ddd'); }
       if (n.ballon) { const bx = n.px + (n.dir === 'left' ? -2 : 12), by = n.py + 11 - Math.abs(Math.sin(performance.now() / 180)) * 4; disc(ctx, bx, by, 2, '#fff'); f(ctx, bx - 1, by - 1, 1, 1, '#222'); }
       return; }
     const pal = n.kind === 'cat' ? Object.assign({}, APAL, CATPALS[n.name.length % 2]) : n.kind === 'shark' ? SHPAL : APAL;
@@ -1272,7 +1323,7 @@
         <div style="margin-top:8px">Progression : 📖 ${Object.keys(save.opened).length}/26 · 🎮 ${Object.keys(save.jeux).length} · 🏆 ${Object.keys(save.ach || {}).length}/${ACH.length}</div>
         <div><button class="pbtn" id="dv-allach">Débloquer tous les succès</button><button class="pbtn" id="dv-allsac">Remplir le sac</button></div>
         <div style="margin-top:8px">Scènes & surprises :</div>
-        <div><button class="pbtn" id="dv-concert">🎤 Concert</button><button class="pbtn" id="dv-club">🪩 Boîte</button><button class="pbtn" id="dv-fin">💋 La fin</button><button class="pbtn" id="dv-elena">💗 Elena</button><button class="pbtn" id="dv-feux">🎆 Voir les feux cachés</button><button class="pbtn" id="dv-quiz">🎓 Quiz SY02</button><button class="pbtn" id="dv-blind">🎧 Blind test</button><button class="pbtn" id="dv-theme">🌊/❄️ Thème</button><button class="pbtn" id="dv-cine">🎬 Ciné</button><button class="pbtn" id="dv-cheval">🏇 Cheval</button><button class="pbtn" id="dv-carab">🎯 Carabine</button><button class="pbtn" id="dv-shark">🦈 Sharkai</button><button class="pbtn" id="dv-cartes">🃏 Voir les cartes</button></div>
+        <div><button class="pbtn" id="dv-concert">🎤 Concert</button><button class="pbtn" id="dv-club">🪩 Boîte</button><button class="pbtn" id="dv-fin">💋 La fin</button><button class="pbtn" id="dv-elena">💗 Elena</button><button class="pbtn" id="dv-feux">🎆 Voir les feux cachés</button><button class="pbtn" id="dv-quiz">🎓 Quiz SY02</button><button class="pbtn" id="dv-blind">🎧 Blind test</button><button class="pbtn" id="dv-theme">🌊/❄️ Thème</button><button class="pbtn" id="dv-cine">🎬 Ciné</button><button class="pbtn" id="dv-cheval">🏇 Cheval</button><button class="pbtn" id="dv-carab">🎯 Carabine</button><button class="pbtn" id="dv-shark">🦈 Sharkai</button><button class="pbtn" id="dv-cartes">🃏 Voir les cartes</button><button class="pbtn" id="dv-danse">💃 Danse</button><button class="pbtn" id="dv-quetes">📜 Quêtes</button></div>
         <div style="margin-top:8px"><button class="pbtn" id="dv-reset">⚠️ Remettre à zéro toute la progression</button></div>`;
       $('#dv-check').onclick = checkContent;
       $('#dv-url').value = location.href.split('#')[0].replace(/[?&]dev\b[^&]*/, '');
@@ -1287,6 +1338,8 @@
       $('#dv-quiz').onclick = () => { needPerso(); quizVillage(); };
       $('#dv-blind').onclick = () => { needPerso(); blindTest(); };
       $('#dv-cine').onclick = () => { needPerso(); openScene('cinema'); };
+      $('#dv-danse').onclick = () => { needPerso(); openScene('danse'); };
+      $('#dv-quetes').onclick = () => openQuetes();
       $('#dv-cheval').onclick = () => { needPerso(); jeuForain('cheval'); };
       $('#dv-carab').onclick = () => { needPerso(); jeuForain('carabine'); };
       $('#dv-shark').onclick = () => { needPerso(); save.fete.cheval = save.fete.carabine = 1; gagnerSharkai(); };
@@ -1433,7 +1486,7 @@
     openModal(`<h2>⚙️ Réglages</h2>
       <div class="set-row"><span>🎵 Musique</span><input type="range" id="s-mus" min="0" max="100" value="${r.mus}"><span id="s-mus-v">${r.mus}</span></div>
       <div class="set-row"><span>🔔 Effets</span><input type="range" id="s-fx" min="0" max="100" value="${r.fx}"><span id="s-fx-v">${r.fx}</span></div>
-      <h3>🎶 Bande-son du village</h3><div class="pistes" id="s-pistes"></div>
+      <div class="set-row" style="opacity:.85"><span>🎶 En fond</span><span id="s-fond" style="flex:1;width:auto"></span></div>
       <h3>👑 Personnage</h3><div class="row" id="s-persos"></div>
       <h3>🛠️ Développeur</h3><div class="row"><button class="pbtn" id="s-dev">${DEV.on ? 'Ouvrir / fermer le panneau dev' : 'Mode développeur (code)'}</button></div>
       <div class="row" style="margin-top:12px"><button class="pbtn pink" id="s-ok">Fermer</button></div>`);
@@ -1441,15 +1494,7 @@
     mus.oninput = () => { r.mus = +mus.value; $('#s-mus-v').textContent = r.mus; applyVolumes(); persist(); };
     fx.oninput = () => { r.fx = +fx.value; $('#s-fx-v').textContent = r.fx; applyVolumes(); persist(); };
     fx.onchange = () => sfx('coin');
-    const box = $('#s-pistes');
-    (C.bandeSon || []).forEach(pi => {
-      const b = document.createElement('button'); b.className = 'piste' + (r.piste === pi.id ? ' on' : ''); b.appendChild(pochette(pi));
-      b.insertAdjacentHTML('beforeend', `<div class="pt">${esc(pi.titre)}</div><div class="pa">${esc(pi.artiste || '')}</div><div class="ps"></div>`);
-      const st = b.querySelector('.ps');
-      if (pi.src) { st.textContent = '…'; fichierDispo(pi.src).then(u => { if (u) st.textContent = ''; else { b.classList.add('off'); st.textContent = DEV.on ? 'manque : ' + pi.src : 'bientôt 🎵'; } }); }
-      b.onclick = () => { if (b.classList.contains('off')) { sfx('error'); toast(DEV.on ? '🎵 Ajoute le fichier ' + pi.src : '🎵 Cette chanson arrive bientôt'); return; } r.piste = pi.id; persist(); applyPiste(); box.querySelectorAll('.piste').forEach(x => x.classList.remove('on')); b.classList.add('on'); sfx('coin'); toast('🎶 ' + pi.titre + (pi.artiste ? ' · ' + pi.artiste : '')); };
-      box.appendChild(b);
-    });
+    { const pf = (C.bandeSon || []).find(x => x.id === C.musiqueFond); $('#s-fond').textContent = pf ? pf.titre + (pf.artiste ? ' · ' + pf.artiste : '') : 'la chanson de Ratville'; }
     const pbox = $('#s-persos');
     (C.persos || []).forEach(pp => { const b = document.createElement('button'); b.className = 'pbtn' + (perso === pp.id ? ' pink' : ''); b.textContent = pp.nom + (pp.id === 'glace' ? ' ❄️ (neige)' : ' 🌊 (océan)');
       b.onclick = () => { if (perso === pp.id) return; perso = pp.id; setTheme(pp.id); persist(); sfx('success'); closeModal(); toast(pp.id === 'glace' ? '❄️ Ratville est sous la neige' : '🌊 Ratville plonge dans l\'océan'); }; pbox.appendChild(b); });
@@ -1498,6 +1543,11 @@
       if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'concert') return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); $('#scene-msg').textContent = `🎵 ${pi.titre} · ${pi.artiste}`; } else $('#scene-msg').textContent = DEV.on ? `🎵 ajoute ${pi.src} pour entendre ${pi.titre}` : `🎵 ${pi.titre} (le son arrive bientôt)`; });
       add('🎧 Blind test', blindTest, 'pink'); add('📸 Photo souvenir', photoScene); add('🚪 Sortir', closeScene);
       say([`Tu entres dans la salle. Des milliers de lumières de téléphones. Et sur scène… ${art} 🖤`, `Quelqu'un te glisse : « C'est ${C.auteur} qui t'a eu la place. Évidemment. »`], () => { if (!save.cartes['tequieromucho']) trouverCarte('tequieromucho', ['…tiens ? Sous ton siège, quelque chose brille. Une carte Pokémon ?!']); });
+    } else if (id === 'danse') {
+      const D = C.salleDanse || {}; scene.etat = 'attente'; scene.add = add;
+      $('#scene-title').textContent = '💃 La maison de la danse';
+      danseBoutons();
+      say([`La salle est immense, toute dorée. Le parquet brille. Une boule à facettes tourne doucement…`, `Et au milieu, il n'y a qu'une seule personne. ${D.perso || C.auteur}. Qui t'attend.`]);
     } else if (id === 'cinema') {
       $('#scene-title').textContent = '🎬 Cinéma de Ratville';
       const films = (C.cinema && C.cinema.films) || [];
@@ -1506,13 +1556,39 @@
       say(['Tu t\'installes au milieu de la salle, siège rouge, pop-corn sucré 🍿', 'Choisis ce que tu veux voir.']);
     } else {
       $('#scene-title').textContent = '🪩 Club Le 22h36';
-      clubMusic(true);
+      { const pi = (C.bandeSon || []).find(x => x.id === (C.club && C.club.chanson));
+        if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'club' || scAudio) return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); toast(`🎶 ${pi.titre} · ${pi.artiste}`, 3000); } else clubMusic(true); });
+        else clubMusic(true); }
       add('💬 Parler à Ethan', () => { const S = C.speciaux && C.speciaux.ethan; if (S) say(S.lignes.map(l => String(l).replace(/\{auteur\}/g, C.auteur))); });
       add('💃 Danser', (e) => { scene.danse = !scene.danse; e.target.textContent = scene.danse ? '🛑 Arrêter de danser' : '💃 Danser'; if (scene.danse) { ach('danse'); sfx('success'); if (!save.cartes['mon-bebew']) setTimeout(() => { if (scene && scene.danse) trouverCarte('mon-bebew', ['En dansant, tu glisses sur un truc… une carte Pokémon, au milieu de la piste 💃']); }, 2500); } }, 'pink');
       add('📸 Photo souvenir', photoScene); add('🚪 Sortir', closeScene);
       say(['Boum boum boum. Les basses font trembler le sol. DJ Ratounet est aux platines 🐀🎧', 'Un garçon s\'approche de toi avec un sourire beaucoup trop sûr de lui…']);
     }
     cancelAnimationFrame(scRAF); const loop = (t) => { if (!scene) return; drawScene(t); scRAF = requestAnimationFrame(loop); }; scRAF = requestAnimationFrame(loop);
+  }
+  function danseBoutons() {
+    if (!scene || scene.id !== 'danse') return; const btns = $('#scene-btns'); btns.innerHTML = ''; const add = scene.add, D = C.salleDanse || {}, fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
+    if (scene.etat === 'attente') { add('💬 Parler à ' + (D.perso || C.auteur), dansePropose, 'pink'); add('🚪 Sortir', closeScene); $('#scene-msg').textContent = ''; }
+    else if (scene.etat === 'duo') { add('🛑 Arrêter (Q)', danseQ, 'pink'); add('📸 Photo souvenir', photoScene); add('🚪 Sortir', closeScene); $('#scene-msg').textContent = 'Appuie sur Q pour arrêter de danser'; }
+    else { add('💃 Revenir danser', () => { scene.etat = 'duo'; scene.tE = performance.now(); danseBoutons(); say((D.revient || ['💗']).map(fill)); }, 'pink'); add('📸 Photo souvenir', photoScene); add('🚪 Sortir', closeScene); $('#scene-msg').textContent = (D.perso || C.auteur) + ' danse pour toi 🎶'; }
+  }
+  function dansePropose() {
+    const D = C.salleDanse || {}, fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
+    say((D.accueil || ['Tu danses ?']).map(fill), () => {
+      if (!scene || scene.id !== 'danse') return; const btns = $('#scene-btns'); btns.innerHTML = '';
+      scene.add('💃 Oui !', () => { scene.etat = 'duo'; scene.tE = performance.now(); sfx('success'); ach('baile'); danseMusique(); danseBoutons(); say((D.oui || ['💗']).map(fill)); }, 'pink');
+      scene.add('🙈 Pas maintenant', () => { danseBoutons(); say((D.non || ['…']).map(fill)); });
+    });
+  }
+  function danseMusique() {
+    if (scAudio || !scene) return; const pi = (C.bandeSon || []).find(x => x.id === (C.salleDanse && C.salleDanse.chanson));
+    const repli = () => { if (scene && scene.id === 'danse' && !scAudio) { clubMusic(true); if (DEV.on && pi) toast('🎵 ajoute ' + pi.src); } };
+    if (!pi || !pi.src) return repli();
+    fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'danse') return; if (!u) return repli(); scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); toast(`🎶 ${pi.titre} · ${pi.artiste}`, 3500); });
+  }
+  function danseQ() {
+    if (!scene || scene.id !== 'danse' || scene.etat !== 'duo') return; const D = C.salleDanse || {};
+    scene.etat = 'solo'; scene.tE = performance.now(); sfx('coin'); danseBoutons(); say((D.solo || ['…']).map(t => String(t).replace(/\{auteur\}/g, C.auteur)));
   }
   function voirFilm(fm) {
     const fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
@@ -1569,6 +1645,40 @@
       f(g, 104, 64, 48, 8, '#1a0a0a'); for (let k = 0; k < 6; k++) f(g, 106 + k * 8, 66, 4, 4, (k + Math.floor(s * 4)) % 3 ? '#552' : '#ffd65a');
       const sx = 126 + Math.sin(s * 0.9) * 12, sy = 74 + Math.abs(Math.sin(s * 3)) * -1; f(g, sx, sy - 9, 4, 3, '#111'); f(g, sx - 1, sy - 8, 6, 5, '#111'); f(g, sx, sy - 6, 4, 3, '#f2d2b5'); f(g, sx - 1, sy - 3, 6, 6, '#f2f2f2'); f(g, sx, sy + 3, 2, 4, '#222'); f(g, sx + 2, sy + 3, 2, 4, '#222'); f(g, sx + 4, sy - 4, 1, 3, '#aaa');
       for (const c of CROWD) { const bob = Math.sin(s * 4 + c.ph) * 1.2; f(g, c.x, c.y + bob, 5, 6, '#0d0507'); f(g, c.x + 1, c.y - 2 + bob, 3, 3, '#0d0507'); if (c.arm) { f(g, c.x + 4, c.y - 6 + bob, 1, 6, '#0d0507'); if (c.tel) f(g, c.x + 4, c.y - 8 + bob, 1, 2, (Math.floor(s * 2 + c.ph) % 4) ? '#fffbe0' : '#888'); } }
+    } else if (scene.id === 'danse') {
+      const et = scene.etat, se = ((t - (scene.tE || scene.t0)) / 1000), bpm = 96 / 60, beat = se * bpm;
+      const HZ = 62, Y = 66; const bg = g.createLinearGradient(0, 0, 0, HZ); bg.addColorStop(0, '#2a0a1e'); bg.addColorStop(1, et === 'attente' ? '#5a1a3a' : '#7a1f4a'); g.fillStyle = bg; g.fillRect(0, 0, SW, HZ);
+      for (let k = 0; k < 7; k++) { const mx = 14 + k * 36; f(g, mx, 12, 26, 42, '#d8b04a'); f(g, mx + 2, 14, 22, 38, '#3a1a34'); g.globalAlpha = 0.25; f(g, mx + 4, 16, 4, 34, '#fff'); g.globalAlpha = 1; } f(g, 0, HZ - 6, SW, 6, '#4a1630'); f(g, 0, HZ - 6, SW, 1, '#d8b04a');
+      f(g, 0, 0, 18, HZ, '#8a1f2a'); f(g, SW - 18, 0, 18, HZ, '#8a1f2a'); for (let k = 0; k < 18; k += 4) { f(g, k, 0, 2, HZ, '#6a1220'); f(g, SW - 18 + k, 0, 2, HZ, '#6a1220'); }
+      f(g, 0, 0, SW, 6, '#6a1220'); for (let k = 0; k < SW; k += 12) disc(g, k + 6, 6, 5, '#6a1220');
+      { let y = HZ; for (let j = 0; y < SH; j++) { const h = 5 + j * 2, w = 14 + j * 4, off = (j % 2) * w / 2; for (let x = -w + off; x < SW; x += w) { g.fillStyle = ((x - off) / w + j) % 2 ? '#b07a3a' : '#c48c48'; g.fillRect(Math.round(x), y, Math.ceil(w), h); f(g, x, y, 1, h, '#9a6630'); } f(g, 0, y, SW, 1, '#d8a860'); y += h; } }
+      const bx = 128, by = 14; f(g, bx, 0, 1, 7, '#888'); disc(g, bx, by, 8, '#cfd6e0'); for (let k = 0; k < 18; k++) { const a = k * 0.9 + s * 1.2; f(g, bx + Math.cos(a) * 6 | 0, by + Math.sin(a * 1.3) * 6 | 0, 2, 2, (k + Math.floor(s * 6)) % 3 ? '#fff' : '#9ad'); }
+      for (let k = 0; k < 40; k++) { const a = k * 2.399 + s * (et === 'attente' ? 0.3 : 0.8), r = 30 + (k * 17) % 110; const x = bx + Math.cos(a) * r * 1.6, y = 40 + Math.sin(a) * r * 0.55 + 30; if (x > 0 && x < SW && y > 0 && y < SH) f(g, x, y, 2, 1, ['#fff', '#ffd6e8', '#ffe9a8'][k % 3]); }
+      const cx = et === 'solo' ? 128 + Math.sin(se * 0.9) * 40 : 128;
+      g.globalAlpha = et === 'attente' ? 0.12 : 0.2; g.fillStyle = '#fff4d0'; g.beginPath(); g.moveTo(cx - 6, 0); g.lineTo(cx + 6, 0); g.lineTo(cx + 40, Y + 33); g.lineTo(cx - 40, Y + 33); g.fill();
+      g.globalAlpha = 0.28; g.fillStyle = '#fff4d0'; g.beginPath(); g.ellipse(cx, Y + 33, 40, 8, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      const hero = PALS[perso || 'glace'], hid = perso || 'glace', sc2 = 2;
+      const ombre = (x) => { g.globalAlpha = 0.3; g.fillStyle = '#000'; g.beginPath(); g.ellipse(x + 12, Y + 33, 11, 3, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; };
+      const meiss = (dir, fr, x, y) => { ombre(x); drawChar(g, MPAL, dir, fr, x, y, sc2, 'boucles'); };
+      const elle = (dir, fr, x, y) => { ombre(x); drawChar(g, hero, dir, fr, x, y, sc2, hid); };
+      const SPIN = ['down', 'right', 'up', 'left'];
+      if (et === 'attente') { const sw = Math.sin(s * 2) * 1.5; meiss(Math.floor(s / 3) % 2 ? 'down' : 'left', 0, 140 + sw, Y); elle('right', 0, 70, Y);
+        if (Math.floor(s * 1.5) % 4 === 0) pattern(g, HEART, 152, Y - 12, { x: '#ff6fa8' }, 1); }
+      else if (et === 'duo') { const ph = Math.floor(beat / 8) % 5, b = beat % 8, fr = Math.floor(beat * 2) % 2, hop = Math.abs(Math.sin(beat * Math.PI)) * 3;
+        let ex = 112, mx = 136, ed = 'right', md = 'left', ey = Y, my = Y;
+        if (ph === 0) { const o = Math.sin(beat * Math.PI / 2) * 10; ex += o; mx += o; ey -= hop; my -= hop; }
+        else if (ph === 1) { ed = SPIN[Math.floor(beat * 2) % 4]; ex = 116; ey -= hop * 1.5; my -= hop * 0.5; }
+        else if (ph === 2) { ex = 118 - Math.sin(b / 8 * Math.PI) * 4; mx = 132 + Math.sin(b / 8 * Math.PI) * 2; ey -= hop * 0.5; my -= hop * 0.5; for (let k = 0; k < 5; k++) pattern(g, HEART, 120 + ((k * 13 + se * 20) % 26), 86 - ((se * 22 + k * 12) % 50), { x: ['#ff6fa8', '#ffd65a', '#ff3a6a'][k % 3] }, 1); }
+        else if (ph === 3) { const a = beat * Math.PI / 4; ex = 124 + Math.cos(a) * 22; mx = 124 - Math.cos(a) * 22; ey = Y - Math.sin(a) * 4; my = Y + Math.sin(a) * 4; ed = ex < mx ? 'right' : 'left'; md = ex < mx ? 'left' : 'right'; }
+        else { const dip = Math.min(1, b / 3) * (b < 6 ? 1 : (8 - b) / 2); ex = 114 + dip * 6; ey = Y + dip * 5; mx = 134; my = Y - dip * 2; if (dip > 0.8) pattern(g, HEART, 128, Y - 18, { x: '#ff3a6a' }, 2); }
+        if (ex > mx) { meiss(md, fr, mx, my); elle(ed, fr, ex, ey); } else { elle(ed, fr, ex, ey); meiss(md, fr, mx, my); }
+        if (ph !== 3) f(g, Math.min(ex, mx) + 22, Math.min(ey, my) + 18, Math.abs(mx - ex) - 18 > 0 ? Math.abs(mx - ex) - 18 : 0, 2, hero.s);
+        for (let k = 0; k < 4; k++) { const nx = (k * 67 + se * 35) % SW, ny = 70 - ((se * 18 + k * 20) % 50); g.fillStyle = '#ffe9a8'; g.font = '8px monospace'; g.fillText(k % 2 ? '♪' : '♫', nx, ny); } }
+      else { const ph = Math.floor(beat / 4) % 4, fr = Math.floor(beat * 2) % 2; let md = 'down', my = Y - Math.abs(Math.sin(beat * Math.PI)) * 4;
+        if (ph === 1) md = SPIN[Math.floor(beat * 3) % 4]; else if (ph === 2) { md = Math.floor(beat) % 2 ? 'left' : 'right'; my = Y - Math.abs(Math.sin(beat * Math.PI)) * 8; } else if (ph === 3) md = Math.floor(beat * 2) % 2 ? 'left' : 'right';
+        meiss(md, fr, cx - 12, my); elle('right', 0, 30, Y + 6); if (Math.floor(se) % 3 === 0) pattern(g, HEART, 40, Y - 8, { x: '#ff6fa8' }, 1);
+        g.fillStyle = '#ffe9a8'; g.font = '8px monospace'; for (let k = 0; k < 3; k++) g.fillText('♪', (cx - 20 + k * 18 + se * 10) % SW, 70 - ((se * 20 + k * 15) % 40)); }
+      g.fillStyle = '#fff'; g.font = '6px monospace'; g.textAlign = 'center'; if (et !== 'duo') g.fillText((C.salleDanse && C.salleDanse.perso) || C.auteur, et === 'solo' ? cx : 152, Y + 42); g.textAlign = 'left';
     } else if (scene.id === 'cinema') {
       g.fillStyle = '#1a0608'; g.fillRect(0, 0, SW, SH); f(g, 0, 0, 22, SH, '#5a0f18'); f(g, SW - 22, 0, 22, SH, '#5a0f18'); for (let k = 0; k < 22; k += 4) { f(g, k, 0, 2, SH, '#3a0a10'); f(g, SW - 22 + k, 0, 2, SH, '#3a0a10'); }
       const X = 30, Y = 8, Wd = 196, Hd = 84; f(g, X - 2, Y - 2, Wd + 4, Hd + 4, '#222');
@@ -1610,7 +1720,7 @@
     }
   }
   function blindTest() {
-    const items = (C.bandeSon || []).filter(x => x.src);
+    const items = (C.bandeSon || []).filter(x => x.src && !x.pasBlindTest && x.id !== C.musiqueFond);
     Promise.all(items.map(pi => fichierDispo(pi.src).then(u => u ? Object.assign({ u }, pi) : null))).then(list => {
       const ok = list.filter(Boolean);
       if (ok.length < 2) { openModal(`<h2>🎧 Blind test</h2><div class="riddle-q">Il faut au moins 2 chansons pour jouer… ${C.auteur} les ajoute bientôt 🎵</div>${DEV.on ? `<div class="riddle-dev">🛠️ dossier musiques/fond/ : ${esc(items.map(x => x.src.split('/').pop()).join(', '))}</div>` : ''}<div class="row"><button class="pbtn" id="bt-x">OK</button></div>`); $('#bt-x').onclick = closeModal; return; }
@@ -1620,7 +1730,7 @@
       const show = () => {
         if (a) a.pause();
         if (i >= rounds.length) { const win = score >= Math.ceil(rounds.length * 0.8); if (win) ach('blindtest'); sfx(win ? 'success' : 'coin');
-          openModal(`<h2>🎧 ${score}/${rounds.length}</h2><div class="riddle-q">${win ? 'Oreille d\'or 🎧 Tu connais nos sons par cœur.' : 'Pas mal ! Réécoute la bande-son dans ⚙️ et reviens.'}</div><div class="row"><button class="pbtn pink" id="bt-re">Rejouer</button><button class="pbtn" id="bt-x">Fermer</button></div>`);
+          openModal(`<h2>🎧 ${score}/${rounds.length}</h2><div class="riddle-q">${win ? 'Oreille d\'or 🎧 Tu connais nos sons par cœur.' : 'Pas mal ! Réécoute nos sons et reviens.'}</div><div class="row"><button class="pbtn pink" id="bt-re">Rejouer</button><button class="pbtn" id="bt-x">Fermer</button></div>`);
           $('#bt-re').onclick = blindTest; $('#bt-x').onclick = () => { closeModal(); end(); }; return; }
         const good = rounds[i]; const opts = [good].concat(ok.filter(x => x !== good).sort(() => Math.random() - 0.5).slice(0, 3)).sort(() => Math.random() - 0.5);
         a = new Audio(good.u); a.volume = Math.max(0.2, R().mus / 100); a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(30, (a.duration || 60) * 0.3); } catch (e) {} a.play().catch(() => {}); }, { once: true });
@@ -1656,7 +1766,7 @@
 
   /* ================= BÂTIMENTS ================= */
   function entrerBldg(id) {
-    if (id === 'concert' || id === 'club' || id === 'cinema') openScene(id);
+    if (id === 'concert' || id === 'club' || id === 'cinema' || id === 'danse') openScene(id);
     else if (id === 'cheval') jeuForain('cheval');
     else if (id === 'carabine') jeuForain('carabine');
   }
@@ -1747,10 +1857,26 @@
 
   // un bouton cliqué ne doit pas garder le focus (sinon Espace le re-clique)
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#hud button, #devpanel button, #dpad button'); if (b) b.blur(); }, true);
+  /* ================= PORTE D'ENTRÉE ================= */
+  function porte(suite) {
+    const P0 = C.porte; if (!P0 || !P0.empreinte || localStorage.getItem('ratville-porte') === P0.empreinte || !(window.crypto && crypto.subtle)) return suite();
+    const el = $('#porte'), inp = $('#porte-in'), msg = $('#porte-msg'); el.classList.remove('hidden');
+    $('#porte-q').textContent = P0.question || 'Mot de passe'; $('#porte-f').textContent = P0.format || '';
+    let essais = 0; setTimeout(() => inp.focus(), 100);
+    const ok = () => { const v = inp.value.replace(/\D/g, '');
+      if (v.length !== 8) { msg.textContent = '8 chiffres : JJMMAAAA (jour, mois, année, tout attaché)'; return; }
+      crypto.subtle.digest('SHA-256', new TextEncoder().encode('ratville-porte:' + v)).then(h => {
+        const hex = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('');
+        if (hex === P0.empreinte) { localStorage.setItem('ratville-porte', hex); initAudio(); sfx('success'); el.classList.add('hidden'); suite(); }
+        else { essais++; sfx('error'); inp.value = ''; msg.textContent = essais >= 3 ? 'Toujours pas… réfléchis bien : le jour où tout a commencé 🥺 (JJMMAAAA)' : 'Mauvaise date ! 🙈 Rappel : JJMMAAAA, sans espaces'; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); }
+      }); };
+    $('#porte-ok').onclick = ok; inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') ok(); };
+  }
+
   /* ================= DÉMARRAGE ================= */
   setupTitle();
-  if (wantsDev) devAuth(enableDev);
+  porte(() => { if (wantsDev) devAuth(enableDev); });
   if (save.lastPerso === 'sirene') setTheme('sirene');
   requestAnimationFrame(frame);
-  window.RATVILLE = { save: () => save, DEV, paris, todayN, openBook, P }; // pour le debug
+  window.RATVILLE = { save: () => save, DEV, paris, todayN, openBook, P, bfs }; // pour le debug
 })();

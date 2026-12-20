@@ -236,3 +236,24 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 .carte-mini .cm-img.dos { background: repeating-linear-gradient(45deg, #2a5ab8 0 6px, #3a6ad0 6px 12px); color: #ffd65a; font-size: 28px; }
 .carte-mini:not(.ok) { cursor: default; } .carte-mini .cm-ou { color: #776; }
 .carte-page { text-align: center; } .carte-img { width: min(300px, 60vw); border-radius: 12px; box-shadow: 0 6px 0 #3a3a52; animation: carteIn .9s cubic-bezier(.2,1.4,.4,1); }
+/* journal des quêtes */
+.quetes { display: grid; gap: 6px; }
+.quete { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.15); border-radius: 8px; padding: 7px 10px; text-align: left; }
+.quete > span { font-size: 20px; width: 26px; text-align: center; }
+.quete > div { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.quete b { font-size: 10px; }
+.quete small { font-family: system-ui, sans-serif; font-size: 12px; opacity: .8; }
+.quete i { font-style: normal; font-size: 10px; color: #ffd65a; }
+.quete.ok { border-color: #6fbf73; background: rgba(111,191,115,.15); }
+.quete.main { border-color: #ff6fa8; background: rgba(255,111,168,.15); }
+.quete.main.ok { border-color: #ffd65a; }
+/* porte d'entrée */
+#porte { z-index: 60; background: radial-gradient(circle at 50% 40%, #3a1a3a, #0e0614); }
+.porte-box { max-width: 460px; text-align: center; }
+.porte-cad { font-size: 46px; margin-bottom: 6px; }
+.porte-q { font-size: 12px; margin: 10px 0; }
+.porte-f { font-family: system-ui, sans-serif; font-size: 14px; opacity: .85; margin-bottom: 12px; line-height: 1.4; }
+#porte-in { letter-spacing: 4px; text-align: center; font-size: 20px; }
+.shake { animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-4px); } }
+.porte-box .row { justify-content: center; }

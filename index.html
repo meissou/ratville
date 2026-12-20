@@ -18,6 +18,7 @@
   <div id="hud-btns">
     <button class="pbtn" id="b-album" title="Album">📖</button>
     <button class="pbtn" id="b-sac" title="Sac">🎒</button>
+    <button class="pbtn" id="b-quetes" title="Quêtes">📜</button>
     <button class="pbtn" id="b-emote" title="Envoyer un cœur (touche H)">❤️</button>
     <button class="pbtn" id="b-set" title="Réglages">⚙️</button>
     <button class="pbtn hidden" id="b-dev" title="Mode dev">🛠️</button>
@@ -41,7 +42,19 @@
     <div class="title-status" id="title-status"></div>
     <div class="title-choose">Choisis ton personnage</div>
     <div id="perso-choice"></div>
-    <div class="title-foot">Flèches / ZQSD pour bouger · Espace pour parler · H pour envoyer un cœur · ⚙️ pour la musique · ou clique où tu veux aller</div>
+    <div class="title-foot">Flèches / ZQSD pour bouger · Espace pour parler · H pour envoyer un cœur · 📜 pour tes quêtes · ou clique où tu veux aller</div>
+  </div>
+</div>
+
+<div id="porte" class="overlay hidden">
+  <div class="box porte-box">
+    <div class="porte-cad">🔐</div>
+    <h2>Ratville est fermé à clé</h2>
+    <div class="porte-q" id="porte-q"></div>
+    <div class="porte-f" id="porte-f"></div>
+    <input class="riddle-in" id="porte-in" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="JJMMAAAA">
+    <div class="riddle-msg" id="porte-msg"></div>
+    <div class="row"><button class="pbtn pink" id="porte-ok">Entrer 💗</button></div>
   </div>
 </div>
 
