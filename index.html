@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ratville</title>
+<meta name="claude:search" content="Petit jeu vidéo pixel art façon RPG : on se promène dans un village enneigé de 26 maisons numérotées, une s'ouvre chaque jour de février. Chaque maison cache des lettres, des photos, de la musique et des mini-jeux. Calendrier de l'avent interactif.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="box small" id="hud-info"><div id="hud-date"></div><div id="hud-prog"></div></div>
+  <div id="hud-btns">
+    <button class="pbtn" id="b-album" title="Album">📖</button>
+    <button class="pbtn" id="b-sac" title="Sac">🎒</button>
+    <button class="pbtn" id="b-emote" title="Envoyer un cœur (touche H)">❤️</button>
+    <button class="pbtn" id="b-son" title="Son">🔊</button>
+    <button class="pbtn hidden" id="b-dev" title="Mode dev">🛠️</button>
+  </div>
+</div>
+<div id="hint" class="box small hidden"></div>
+<div id="toast" class="box small hidden"></div>
+
+<div id="dialog" class="box hidden"><div id="dialog-text"></div><div id="dialog-arrow">▼</div></div>
+
+<div id="dpad" class="hidden">
+  <button data-k="up">▲</button><button data-k="left">◀</button><button data-k="right">▶</button><button data-k="down">▼</button>
+  <button data-k="a" class="a">A</button>
+</div>
+
+<!-- écran titre -->
+<div id="title" class="overlay">
+  <div class="title-wrap">
+    <div class="title-logo">RATVILLE</div>
+    <div class="title-sub" id="title-sub"></div>
+    <div class="title-status" id="title-status"></div>
+    <div class="title-choose">Choisis ton personnage</div>
+    <div id="perso-choice"></div>
+    <div class="title-foot">Flèches / ZQSD pour bouger · Espace pour parler · H pour envoyer un cœur · ou clique où tu veux aller</div>
+  </div>
+</div>
+
+<div id="modal" class="overlay hidden"><div id="modal-box" class="box"></div></div>
+
+<div id="book" class="overlay hidden">
+  <canvas id="fx"></canvas>
+  <div class="book">
+    <div class="book-head"><div id="book-title"></div><button class="pbtn" id="book-close">✕</button></div>
+    <div id="book-page"></div>
+    <div class="book-nav"><button class="pbtn" id="book-prev">◀</button><div id="book-dots"></div><button class="pbtn" id="book-next">▶</button></div>
+  </div>
+</div>
+
+<div id="lightbox" class="overlay hidden"><img id="lightbox-img" alt=""></div>
+
+<div id="devpanel" class="box hidden"></div>
+
+<div id="tel" class="overlay hidden">
+  <div class="box tel-box">
+    <div class="tel-env">💌</div>
+    <h2>Coucou Melinouche&nbsp;!</h2>
+    <p>Ce cadeau se déballe sur ton <b>ordi</b> 💻 (il se joue au clavier).</p>
+    <p>Ouvre cette adresse sur ton ordinateur&nbsp;:</p>
+    <div class="tel-url" id="tel-url"></div>
+    <div class="row"><button class="pbtn pink" id="tel-copy">📋 Copier le lien</button><button class="pbtn" id="tel-share">📤 Me l'envoyer</button></div>
+    <button class="tel-quand" id="tel-go">jouer quand même sur le téléphone →</button>
+  </div>
+</div>
+<script>
+(function () {
+  var tel = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+  if (!tel || /[?#&]dev|[?&]pc/.test(location.href)) return;
+  var url = location.href.split('#')[0].split('?')[0];
+  var el = document.getElementById('tel'); el.classList.remove('hidden');
+  document.getElementById('tel-url').textContent = url.replace(/^https?:\/\//, '');
+  document.getElementById('tel-copy').onclick = function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { document.getElementById('tel-copy').textContent = '✅ Copié !'; }, function () { prompt('Copie ce lien :', url); });
+  };
+  var sh = document.getElementById('tel-share');
+  if (navigator.share) sh.onclick = function () { navigator.share({ title: 'Ratville 💌', text: 'À ouvrir sur mon ordi', url: url }); }; else sh.style.display = 'none';
+  document.getElementById('tel-go').onclick = function () { el.classList.add('hidden'); };
+})();
+</script>
+
+<script src="contenu.js"></script>
+<script src="tlock.js"></script>
+<script src="coffre.js"></script>
+<script src="minijeux.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
