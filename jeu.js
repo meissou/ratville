@@ -94,7 +94,7 @@
     applyVolumes();
   }
   // fichiers (mp3, pochettes) : chiffrés dans la version en ligne
-  function resolveSrc(src) { if (!src) return Promise.reject(Error('vide')); if (COF && C.fichiers && C.fichiers[src]) return COF.fichier(src); if (COF && C.coffre) return Promise.reject(Error('absent')); return Promise.resolve(src); }
+  function resolveSrc(src) { if (!src) return Promise.reject(Error('vide')); if (/^clair\//.test(src)) return Promise.resolve(src); if (COF && C.fichiers && C.fichiers[src]) return COF.fichier(src); if (COF && C.coffre) return Promise.reject(Error('absent')); return Promise.resolve(src); }
   const dispoCache = {};
   function fichierDispo(src) {
     if (dispoCache[src]) return dispoCache[src];
@@ -211,7 +211,7 @@
   place('billboard', 67, 2, 6, 4, true); place('pine', 75, 2, 1, 2, true); place('pine', 77, 4, 1, 2, true); place('pine', 66, 44, 1, 2, true);
   [[67, 21], [76, 21], [66, 38], [77, 38], [68, 46], [74, 47], [77, 50]].forEach(([x, y]) => place('pine', x, y, 1, 2, true));
   place('roue', 80, 1, 6, 7, true); place('manege', 89, 2, 6, 5, true);
-  place('chapiteau', 89, 7, 5, 4, true); for (let j = 7; j < 11; j++) for (let i = 89; i < 94; i++) things[I(i, j)] = { type: 'sign', s: { txt: () => ['🎪 LE GRAND CHAPITEAU', 'Ce soir : les rats acrobates de Ratounet, le chat-requin volant et Georgie l\'équilibriste.', 'Complet. (Georgie a pris toutes les places.)'] } };
+  place('chapiteau', 89, 7, 5, 4, true); for (let j = 7; j < 11; j++) for (let i = 89; i < 94; i++) things[I(i, j)] = { type: 'sign', s: { txt: () => ['🎪 LE GRAND CHAPITEAU', 'Ce soir : les rats acrobates de Ratounet, le chat-requin volant et Georgie l\'hippopotame équilibriste.', 'Complet. (Georgie a pris toutes les places.)'] } };
   place('ballons', 82, 8, 3, 2, true); place('pilier', 85, 23, 1, 1, true); place('pilier', 88, 23, 1, 1, true);
   const STANDS = [[80, 13], [83, 13], [89, 13], [92, 13]];
   STANDS.forEach(([x, y], k) => { place('stand', x, y, 3, 2, true, { k }); for (let j = y; j < y + 2; j++) for (let i = x; i < x + 3; i++) things[I(i, j)] = { type: 'bouffe', k }; });
@@ -253,7 +253,7 @@
     { kind: 'human', name: 'L\'arbitre', x: 58, y: 3, home: [51, 2, 10, 4], lines: 'foot', pal: 'ref' },
   ];
   { const gi = objs.findIndex(o => o.x === 8 && o.y === 3); if (gi >= 0) objs.splice(gi, 1); rect(solid, 8, 3, 1, 1, 0); }
-  npcs.push({ kind: 'human', name: 'Georgie', x: 8, y: 3, home: [0, 0, 0, 0], wander: false, georgie: true, court: true, capuche: true, palObj: { h: '#3b2219', b: '#3b2219', s: '#f2c6a0', e: '#222', m: '#c25a5a', j: '#8a8f9a', w: '#f3e6c8', p: '#f3e6c8', k: '#3a3a44' } });
+  npcs.push({ kind: 'teddy', name: 'Georgie', x: 8, y: 3, home: [0, 0, 0, 0], wander: false, georgie: true });
   const VPALS = ['#e0435a', '#5b8fd6', '#4fa36b', '#d98a3a', '#8a6ad1', '#3fb0b0', '#f2a6c4', '#ffd65a', '#222', '#fff'];
   const HAIRS = ['#2a1a10', '#3b2219', '#7a4a2e', '#c98a3a', '#f3ead2', '#222', '#9a9aa0', '#d8342c', '#5a3a8a'];
   const SKINS = ['#f6d2b5', '#f2c6a0', '#d9a57a', '#a8704a', '#7a4a2e'];
@@ -852,7 +852,7 @@
   };
   RENDER.generique = (el) => {
     const nb = Object.keys(save.opened).length, jx = Object.keys(save.jeux).length, bn = Object.keys(save.bons).length;
-    const roles = [['Réalisation, scénario, code', C.auteur], ['Héroïne', C.prenom + ' (' + (C.surnom || '') + ')'], ['Doudou officiel', 'Georgie'], ['Maire de Ratville', 'Ratounet'], ['Gardien de but', 'Désiré (le chien)'],
+    const roles = [['Réalisation, scénario, code', C.auteur], ['Héroïne', C.prenom + ' (' + (C.surnom || '') + ')'], ['Doudou officiel', 'Georgie l\'hippopotame'], ['Maire de Ratville', 'Ratounet'], ['Gardien de but', 'Désiré (le chien)'],
       ['Figurants', (C.villageois || []).join(', ')], ['Ratons laveurs', 'Raton, Ratonne, Raton voleur'], ['Boisson officielle', 'Candy up (avec un C)'], ['Heure officielle', '22h36'], ['Chiffres porte-bonheur', '11 et 17'],
       ['Maisons ouvertes', nb + ' / 26'], ['Jeux gagnés', String(jx)], ['Bons utilisés', bn + ' (il en reste plein)'], ['Aucun rat n\'a été blessé', 'pendant le tournage']];
     el.innerHTML = `<div class="credits"><div class="credits-roll"><div class="ptitle" style="font-size:20px">RATVILLE</div><div class="ptitle">Les 26 jours de ${esc(C.prenom)}</div><br>` +
@@ -1007,8 +1007,8 @@
     const fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
     if (np.georgie) {
       if (!np.follow) { save.georgieHome = false; persist(); np.follow = true; ach('georgie');
-        say([fill(pickNoRepeat('georgie', C.georgie || ['…'])), 'Georgie : Allez, je viens avec toi. Je te lâche plus 💗', '(Georgie te suit partout maintenant. Reparle-lui pour qu\'il rentre à la maison.)']); }
-      else { save.georgieHome = true; persist(); np.follow = false; np.x = 8; np.y = 3; np.px = 8 * T; np.py = 3 * T; np.moving = false; say(['Georgie : Ok, je rentre à la maison. Tu sais où me trouver 💗']); }
+        say([fill(pickNoRepeat('georgie', C.georgie || ['…'])), '*Georgie, le doudou hippopotame, se dandine jusqu\'à toi* 💗', '(Georgie te suit partout maintenant. Reparle-lui pour qu\'il rentre à la maison.)']); }
+      else { save.georgieHome = true; persist(); np.follow = false; np.x = 8; np.y = 3; np.px = 8 * T; np.py = 3 * T; np.moving = false; say(['*Georgie retourne se poser à la maison. Tu sais où le trouver* 💗']); }
       return;
     }
     if (np.sp && C.speciaux && C.speciaux[np.sp]) { const S = C.speciaux[np.sp];
