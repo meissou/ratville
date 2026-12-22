@@ -677,7 +677,17 @@
   const sceneOpen = () => !!$('#scene') && !$('#scene').classList.contains('hidden');
   const uiBusy = () => !!dlg || modalOpen() || bookOpen() || titleOpen() || sceneOpen() || finEnCours || !$('#lightbox').classList.contains('hidden') || !$('#musee').classList.contains('hidden');
   let finEnCours = false;
-  function openModal(html) { $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); }
+  function openModal(html) { $('#modal-box').className = 'box'; $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); }
+  /* carnet : habillage commun de l'album, du sac, des quêtes et des réglages */
+  const CARNET = [['album', '📖', 'Album'], ['sac', '🎒', 'Sac'], ['quetes', '📜', 'Quêtes'], ['set', '⚙️', 'Réglages']];
+  function carnet(id, titre, sous, corps) {
+    openModal(`<div class="cn-head"><div class="cn-tabs">${CARNET.map(([k, e, l]) => `<button class="cn-tab ${k === id ? 'on' : ''}" data-cn="${k}"><span>${e}</span>${l}</button>`).join('')}</div><button class="cn-x" id="cn-x" title="Fermer">✕</button></div>
+      <div class="cn-titre"><h2>${titre}</h2>${sous ? `<p>${sous}</p>` : ''}</div><div class="cn-corps">${corps}</div>`);
+    $('#modal-box').className = 'box carnet cn-' + id;
+    $('#cn-x').onclick = closeModal;
+    document.querySelectorAll('[data-cn]').forEach(b => b.onclick = () => { const k = b.dataset.cn; if (k === id) return; sfx('coin'); ({ album: openAlbum, sac: openSac, quetes: openQuetes, set: openSettings })[k](); });
+  }
+  const barre = (v, max, coul) => `<div class="cn-barre"><i style="width:${Math.round(100 * Math.min(v, max) / (max || 1))}%;${coul ? 'background:' + coul : ''}"></i></div>`;
   function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; }
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -848,7 +858,7 @@
   }
   const GH_KEY = 'ratville-gh';
   const GH_LIEN = 'https://github.com/settings/personal-access-tokens/new?name=Ratville+corrections&description=Mise+en+ligne+des+corrections+du+mode+dev&target_name=meissou&expires_in=90&contents=write';
-  function appliquerCorr(cas, liste) { for (const x of liste) { const cible = x.i < 0 ? cas : (cas.pages || [])[x.i]; if (cible && typeof cheminGet(cible, x.champ) === 'string') cheminSet(cible, x.champ, x.apres); } }
+  function appliquerCorr(cas, liste) { for (const x of liste) { const cible = x.i < 0 ? cas : (cas.pages || [])[x.i]; if (!cible) continue; const v = cheminGet(cible, x.champ); if (typeof v === 'string' || (x.n === 'musee' && v === undefined)) cheminSet(cible, x.champ, x.apres); } }
   function publierCorr() {
     const L = $('#dv-corr-liste');
     if (!window.Coffre || !Coffre.publier) { toast('🚀 Ça marche seulement sur le vrai site (meissou.github.io). Ici, utilise « 📋 Copier ».', 5000); return; }
@@ -869,28 +879,63 @@
     const liste = Object.values(CORR); if (!liste.length) return;
     const bt = $('#dv-corr-pub'); bt.disabled = true; bt.textContent = '⏳ Envoi…';
     Coffre.publier(jeton, liste, appliquerCorr).then((ms) => {
-      bt.textContent = '✅ En ligne'; toast(`🚀 Envoyé ! Maison${ms.length > 1 ? 's' : ''} ${ms.join(', ')} : Mélina verra la nouvelle version d'ici 2 minutes (le temps que GitHub republie).`, 7000);
+      bt.textContent = '✅ En ligne'; toast(`🚀 Envoyé ! ${ms.map(m => m === 'musee' ? 'Musée' : 'Maison ' + m).join(', ')} : Mélina verra la nouvelle version d'ici 2 minutes (le temps que GitHub republie).`, 7000);
       L.innerHTML = '<div class="dv-gh ok">✅ Corrections envoyées, chiffrées. Elles restent affichées ici jusqu\'à ce que le site soit republié, puis disparaissent toutes seules de cette liste.</div>';
     }, (e) => { bt.disabled = false; bt.textContent = '🚀 Mettre en ligne'; toast('❌ ' + e.message, 7000);
       if (/jeton/.test(e.message)) { try { localStorage.removeItem(GH_KEY); } catch (er) {} } });
   }
   function corrTexte() {
-    const l = Object.values(CORR).sort((a, b) => a.n - b.n || a.i - b.i);
-    return 'CORRECTIONS RATVILLE (à coller à Claude)\n\n' + l.map(x => `Maison ${x.n} · ${x.i < 0 ? 'la maison' : 'page ' + (x.i + 1)} · ${nomChamp(x.champ)}\nAVANT : ${x.avant}\nAPRÈS : ${x.apres}`).join('\n\n---\n\n') + '\n\nCODE : ' + JSON.stringify(l.map(({ n, i, champ, apres }) => ({ n, i, champ, apres })));
+    const l = Object.values(CORR).sort((a, b) => String(a.n).localeCompare(String(b.n), 'fr', { numeric: true }) || a.i - b.i);
+    return 'CORRECTIONS RATVILLE (à coller à Claude)\n\n' + l.map(x => `${x.n === 'musee' ? 'Musée · ' + x.champ : `Maison ${x.n} · ${x.i < 0 ? 'la maison' : 'page ' + (x.i + 1)} · ${nomChamp(x.champ)}`}\nAVANT : ${x.avant}\nAPRÈS : ${x.apres}`).join('\n\n---\n\n') + '\n\nCODE : ' + JSON.stringify(l.map(({ n, i, champ, apres }) => ({ n, i, champ, apres })));
   }
   /* ================= MUSÉE ================= */
   const normMu = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
   const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
   const fillMu = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
+  /* corrections du musée (mode dev) : même registre que les maisons, n = 'musee', champ = chemin dans C.musee */
+  let museeVu = false;
+  function museeCorr() {
+    const M = C.musee; if (!M) return M; let change = false;
+    for (const [k, x] of Object.entries(CORR)) { if (x.n !== 'musee') continue; const v = cheminGet(M, x.champ);
+      if (!museeVu && v === x.apres) { delete CORR[k]; change = true; continue; }
+      if (v !== x.apres) cheminSet(M, x.champ, x.apres); }
+    museeVu = true; if (change) corrSave(); return M;
+  }
+  const ROMAIN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+  const cadreDe = (o, j) => o.cadre || (o.images ? 'noir' : o.socle ? 'vitrine' : o.clair ? 'dore' : ['dore', 'noyer', 'dore', 'argent'][j % 4]);
+  function cartelHTML(o, k, j) {
+    const ed = DEV.on && !DEV.melina;
+    return `<figcaption class="mu-cartel">${ed ? `<button class="mu-ed" data-ed="${k}-${j}" title="Modifier le cartel">✏️</button>` : ''}<b>${esc(o.titre || 'Sans titre')}</b>${o.artiste ? `<span class="mu-art">${esc(o.artiste)}</span>` : ''}${o.date ? `<span class="mu-date">${esc(o.date)}</span>` : ''}${o.note ? `<i>${esc(o.note)}</i>` : ''}</figcaption>`;
+  }
+  function editerCartel(fig, k, j) {
+    const o = C.musee.salles[k].oeuvres[j], cap = fig.querySelector('.mu-cartel');
+    const champs = [['titre', 'Titre'], ['artiste', 'Artiste'], ['date', 'Date'], ['note', 'Petit mot (manuscrit)']];
+    cap.classList.add('edit');
+    cap.innerHTML = champs.map(([c, l]) => `<label><span>${l}</span>${c === 'note' ? `<textarea data-c="${c}" rows="2">${esc(o[c] || '')}</textarea>` : `<input data-c="${c}" value="${esc(o[c] || '')}">`}</label>`).join('') + `<div class="mu-ed-b"><button class="pbtn green" data-ok>💾 Enregistrer</button><button class="pbtn" data-x>Annuler</button></div>`;
+    cap.querySelectorAll('input,textarea').forEach(x => ['keydown', 'keyup'].forEach(ev => x.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Escape') cap.querySelector('[data-x]').click(); })));
+    cap.querySelector('input').focus();
+    cap.querySelector('[data-x]').onclick = () => { cap.outerHTML = cartelHTML(o, k, j); brancherCartels(); };
+    cap.querySelector('[data-ok]').onclick = () => { let nb = 0;
+      cap.querySelectorAll('[data-c]').forEach(x => { const c = x.dataset.c, ch = `salles.${k}.oeuvres.${j}.${c}`, avant = o[c] || '', apres = x.value.trim(); if (apres === avant) return;
+        const key = 'musee|-1|' + ch; CORR[key] = { n: 'musee', i: -1, champ: ch, avant: CORR[key] ? CORR[key].avant : avant, apres, t: Date.now() }; if (CORR[key].avant === apres) delete CORR[key];
+        if (apres) o[c] = apres; else delete o[c]; nb++; });
+      corrSave(); fig.querySelector('.mu-cartel').outerHTML = cartelHTML(o, k, j); brancherCartels(); if ($('#devpanel') && DEV.on) buildDev();
+      toast(nb ? `✅ Cartel modifié (ce navigateur). Pour Mélina : 🛠️ → « 🚀 Mettre en ligne ».` : 'Rien n\'a changé', 4500); };
+  }
+  function brancherCartels() { $('#mu-salles').querySelectorAll('[data-ed]').forEach(b => b.onclick = (e) => { e.stopPropagation(); const [k, j] = b.dataset.ed.split('-').map(Number); editerCartel(b.closest('figure'), k, j); }); }
   function openMusee(focus) {
-    const M = C.musee; if (!M) return; ach('musee');
-    const box = $('#mu-salles'); $('#mu-nom').textContent = '🏛️ ' + (M.nom || 'Musée');
-    box.innerHTML = (M.salles || []).map((sa, k) => `<section class="mu-salle ${sa.fond ? 'mu-' + sa.fond : ''}"><div class="mu-plaque"><b>${esc(sa.titre)}</b>${sa.sousTitre ? `<span>${esc(sa.sousTitre)}</span>` : ''}</div><div class="mu-mur">${(sa.oeuvres || []).map((o, j) => {
-      const srcs = o.images || [o.src];
-      return `<figure class="mu-oeuvre ${o.socle ? 'socle' : ''} ${o.images ? 'bande' : ''}" data-k="${k}-${j}"><div class="mu-spot"></div><div class="mu-cadre">${srcs.map(sr => `<div class="mu-img" data-src="${esc(sr)}"><span>🖼️</span></div>`).join('')}</div>${o.socle ? '<div class="mu-colonne"></div>' : ''}<figcaption class="mu-cartel"><b>${esc(o.titre || '')}</b>${o.artiste ? `<span>${esc(o.artiste)}${o.date ? ', ' + esc(o.date) : ''}</span>` : ''}${o.note ? `<i>${esc(o.note)}</i>` : ''}</figcaption></figure>`; }).join('')}</div></section>`).join('');
-    box.querySelectorAll('.mu-img').forEach(d => { const sr = d.dataset.src; resolveSrc(sr).then(u => { const im = new Image(); im.onload = () => { d.innerHTML = ''; d.appendChild(im); }; im.src = u; d.onclick = () => { $('#lightbox-img').src = u; $('#lightbox').classList.remove('hidden'); }; },
+    const M = museeCorr(); if (!M) return; ach('musee');
+    const box = $('#mu-salles'); $('#mu-nom').innerHTML = `<small>Ratville</small>${esc((M.nom || 'Musée').replace(/ de Ratville$/, ''))}`;
+    box.innerHTML = (M.salles || []).map((sa, k) => { const t = (sa.titre || '').split('·'), nom = (t[1] || t[0]).trim();
+      return `<section class="mu-salle ${sa.fond ? 'mu-' + sa.fond : ''}"><div class="mu-corniche">${'<span class="mu-rail"></span>'.repeat(1)}</div>
+      <header class="mu-entete"><span class="mu-num">Salle ${ROMAIN[k] || k + 1}</span><h2>${esc(nom)}</h2>${sa.sousTitre ? `<p>${esc(sa.sousTitre)}</p>` : ''}<span class="mu-filet"></span></header>
+      <div class="mu-mur">${(sa.oeuvres || []).map((o, j) => { const srcs = o.images || [o.src];
+        return `<figure class="mu-oeuvre c-${cadreDe(o, j)}" data-k="${k}-${j}"><div class="mu-lampe"></div><div class="mu-cadre"><div class="mu-pp">${srcs.map(sr => `<div class="mu-img" data-src="${esc(sr)}"><span>🖼️</span></div>`).join('')}</div></div>${o.socle ? '<div class="mu-socle"></div>' : ''}${cartelHTML(o, k, j)}</figure>`; }).join('')}</div>
+      <div class="mu-sol"><span class="mu-cordon"></span></div></section>`; }).join('') + `<footer class="mu-fin">Fin de la visite · Merci d'être venue 💗</footer>`;
+    box.querySelectorAll('.mu-img').forEach(d => { const sr = d.dataset.src; resolveSrc(sr).then(u => { const im = new Image(); im.onload = () => { d.innerHTML = ''; d.appendChild(im); d.classList.add('ok'); }; im.src = u; d.onclick = () => { $('#lightbox-img').src = u; $('#lightbox').classList.remove('hidden'); }; },
       () => { d.innerHTML = `<span>${verrou(sr) ? '🔒' : '🖼️'}</span>${verrou(sr) ? `<small>Exposée ${DATE1}</small>` : ''}`; }); });
-    $('#mu-tabs').innerHTML = (M.salles || []).map((sa, k) => `<button class="pbtn" data-salle="${k}">${esc((sa.titre || '').split('·')[0].trim() || 'Salle ' + (k + 1))}</button>`).join('');
+    brancherCartels();
+    $('#mu-tabs').innerHTML = (M.salles || []).map((sa, k) => { const t = (sa.titre || '').split('·'); return `<button data-salle="${k}"><b>${ROMAIN[k] || k + 1}</b>${esc((t[1] || t[0]).trim())}</button>`; }).join('');
     $('#mu-tabs').querySelectorAll('[data-salle]').forEach(bt => bt.onclick = () => box.querySelectorAll('.mu-salle')[+bt.dataset.salle].scrollIntoView({ behavior: 'smooth', block: 'start' }));
     $('#musee').classList.remove('hidden'); box.scrollTop = 0;
     if (focus) { const fig = [...box.querySelectorAll('.mu-img')].find(d => d.dataset.src === focus); if (fig) setTimeout(() => fig.closest('figure').scrollIntoView({ behavior: 'smooth', block: 'center' }), 150); }
@@ -1061,31 +1106,33 @@
 
   /* ================= ALBUM & SAC ================= */
   function openAlbum() {
-    const tn = todayN();
+    const tn = todayN(), nbO = Object.keys(save.opened).length;
     const cells = houses.map(h => { const n = h.n, cs = caseOf(n), un = isUnlocked(n), op = !!save.opened[n];
-      const cls = ['acell', op ? 'open' : '', !un ? 'locked' : '', n === tn && !op ? 'today' : '', [11, 17, 26].includes(n) ? 'special' : ''].join(' ');
-      return `<div class="${cls}" data-n="${n}"><span class="num">${n}</span>${op ? esc(cs.titre) : un ? '✨ à ouvrir' : '🔒 ' + esc(dateLabel(n, { weekday: undefined }))}</div>`; }).join('');
-    openModal(`<h2>📖 Album de Ratville</h2><div style="font-size:9px;margin-bottom:14px">${Object.keys(save.opened).length}/26 maisons ouvertes · clique pour revoir ou y aller</div><div class="album">${cells}</div><div class="row" style="margin-top:16px"><button class="pbtn" id="al-x">Fermer</button></div>`);
-    $('#al-x').onclick = closeModal;
+      const cls = ['acell', op ? 'open' : un ? 'dispo' : 'locked', n === tn && !op ? 'today' : '', [11, 17, 26].includes(n) ? 'special' : ''].join(' ');
+      const badge = n === 26 ? '💗' : n === 17 ? '🎂' : n === 11 ? '⭐' : '';
+      return `<button class="${cls}" data-n="${n}"><span class="ac-num">${n}</span>${badge ? `<span class="ac-badge">${badge}</span>` : ''}<span class="ac-t">${op ? esc(cs.titre) : un ? 'À ouvrir ✨' : esc(dateLabel(n, { weekday: undefined }))}</span>${!un && !op ? '<span class="ac-lock">🔒</span>' : ''}</button>`; }).join('');
+    carnet('album', 'Album de Ratville', `${nbO} maison${nbO > 1 ? 's' : ''} ouverte${nbO > 1 ? 's' : ''} sur 26 · clique pour revoir ou y aller`, `${barre(nbO, 26)}<div class="album">${cells}</div>`);
     document.querySelectorAll('.acell').forEach(c => c.onclick = () => { const n = +c.dataset.n;
       if (save.opened[n] && (!caseOf(n).enigme || save.solved[n] || (DEV.on && DEV.skipRiddles))) { closeModal(); openBook(n); }
       else if (isUnlocked(n)) { closeModal(); goToHouse(n); toast('🏃‍♀️ En route vers la maison ' + n); }
       else { sfx('error'); toast('🔒 Ouvre ' + dateLabel(n)); } });
   }
   function openSac() {
-    const bonsU = Object.keys(save.bons).length;
-    openModal(`<h2>🎒 Ton sac</h2><div>Lettres trouvées :</div><div class="sac-letters">${save.sac.length ? save.sac.map(s => `<div class="sac-letter" title="maison ${s.n}">${esc(s.l)}</div>`).join('') : '<span style="font-family:system-ui;font-size:14px">Rien pour l\'instant… cherche bien 👀</span>'}</div>
-      <div>Fruits cueillis : 🍎 ${save.fruits.pomme || 0} · litchis ${save.fruits.litchi || 0} · 🥭 ${save.fruits.mangue || 0}</div><div style="margin-top:8px">Bons utilisés : ${bonsU}</div><div style="margin-top:8px">Jeux gagnés : ${Object.keys(save.jeux).length}</div><div class="row" style="margin-top:14px"><button class="pbtn pink" id="sac-q">📜 Voir les quêtes</button></div><h2 style="margin-top:22px">🏆 Succès ${Object.keys(save.ach).length}/${ACH.length}</h2><div class="achs">${ACH.map(([id, e, nom, d]) => save.ach[id] ? `<div class="ach on"><span>${e}</span><b>${esc(nom)}</b><small>${esc(d)}</small></div>` : `<div class="ach"><span>❔</span><b>???</b><small>${esc(d)}</small></div>`).join('')}</div><div class="row" style="margin-top:20px"><button class="pbtn" id="sac-x">Fermer</button></div>`);
-    $('#sac-x').onclick = closeModal;
-    $('#sac-q').onclick = () => { closeModal(); openQuetes(); };
-    if (C.cartes) { const box = document.createElement('div'); box.innerHTML = `<h2 style="margin-top:22px">🃏 Cartes ${Object.keys(save.cartes).length}/${C.cartes.length}</h2><div class="cartes-grid"></div>`;
-      const g = box.querySelector('.cartes-grid');
+    const bonsU = Object.keys(save.bons).length, nbA = Object.keys(save.ach).length, f = save.fruits || {};
+    const stat = (e, v, l) => `<div class="cn-stat"><span>${e}</span><b>${v}</b><small>${l}</small></div>`;
+    carnet('sac', 'Ton sac', 'Tout ce que tu as ramassé dans Ratville', `
+      <div class="cn-stats">${stat('🔤', save.sac.length, 'lettres')}${stat('🍎', (f.pomme || 0) + (f.litchi || 0) + (f.mangue || 0), 'fruits')}${stat('🎟️', bonsU, 'bons utilisés')}${stat('🎮', Object.keys(save.jeux).length, 'jeux gagnés')}</div>
+      <section class="cn-sec"><h3>Lettres trouvées</h3><div class="sac-letters">${save.sac.length ? save.sac.map(x => `<div class="sac-letter" title="maison ${x.n}">${esc(x.l)}<small>${x.n}</small></div>`).join('') : '<span class="cn-vide">Rien pour l\'instant… cherche bien 👀</span>'}</div>
+        <div class="cn-fruits">🍎 ${f.pomme || 0} pomme${(f.pomme || 0) > 1 ? 's' : ''} · 🫐 ${f.litchi || 0} litchi${(f.litchi || 0) > 1 ? 's' : ''} · 🥭 ${f.mangue || 0} mangue${(f.mangue || 0) > 1 ? 's' : ''}${save.sharkai ? ' · 🦈 Sharkai te suit partout' : ''}</div></section>
+      <div id="sac-cartes"></div>
+      <section class="cn-sec"><h3>Succès <em>${nbA}/${ACH.length}</em></h3>${barre(nbA, ACH.length, 'linear-gradient(90deg,#f6c445,#f39a3d)')}
+        <div class="achs">${ACH.map(([id, e, nom, d]) => save.ach[id] ? `<div class="ach on"><span>${e}</span><b>${esc(nom)}</b><small>${esc(d)}</small></div>` : `<div class="ach"><span>?</span><b>???</b><small>${esc(d)}</small></div>`).join('')}</div></section>`);
+    if (C.cartes) { const box = $('#sac-cartes'), nbC = Object.keys(save.cartes).length; box.outerHTML = `<section class="cn-sec" id="sac-cartes"><h3>Cartes Pokémon <em>${nbC}/${C.cartes.length}</em></h3><div class="cartes-grid"></div></section>`;
+      const g = $('#sac-cartes .cartes-grid');
       C.cartes.forEach(c => { const d = document.createElement('button'); d.className = 'carte-mini' + (save.cartes[c.id] ? ' ok' : '');
         if (save.cartes[c.id]) { d.innerHTML = `<div class="cm-img"></div><div>${esc(c.nom)}</div>`; carteSrc(c).then(u => { const im = new Image(); im.src = u; d.querySelector('.cm-img').appendChild(im); }, () => { d.querySelector('.cm-img').textContent = '🔒'; }); d.onclick = () => montrerCarte(c); }
         else { d.innerHTML = `<div class="cm-img dos">?</div><div class="cm-ou">${esc(c.ou || '')}</div>`; }
-        g.appendChild(d); });
-      if (save.sharkai) box.insertAdjacentHTML('beforeend', `<div style="margin-top:14px">🦈 Sharkai, ta peluche de la fête foraine, te suit partout.</div>`);
-      $('#sac-x').parentNode.before(box); }
+        g.appendChild(d); }); }
   }
   function openQuetes() {
     const A = (id) => !!save.ach[id], nbO = Object.keys(save.opened).length, nbF = (C.feuxCaches && C.feuxCaches.nombre) || 11, nbC = (C.cartes || []).length;
@@ -1112,14 +1159,10 @@
       ['⛺', 'Oulan bator', 'Trouver la yourte secrète', A('oulan')],
     ];
     const done = side.filter(x => x[3]).length;
-    const li = ([e, nom, d, ok, prog]) => `<div class="quete${ok ? ' ok' : ''}"><span>${ok ? '✅' : e}</span><div><b>${esc(nom)}</b><small>${esc(d)}</small></div>${prog && !ok ? `<i>${prog}</i>` : ''}</div>`;
-    openModal(`<h2>📜 Quêtes</h2>
-      <h3>⭐ Quête principale</h3>
-      <div class="quete main${save.fin ? ' ok' : ''}"><span>${save.fin ? '💋' : '💗'}</span><div><b>Un an avec ${esc(C.auteur)}</b><small>Ouvrir les 26 maisons, une par jour. La dernière cache le plus important : le hand placement et le bisou 💋</small></div><i>${nbO}/26</i></div>
-      <h3 style="margin-top:16px">✨ Quêtes secondaires ${done}/${side.length}</h3><div class="quetes">${side.map(li).join('')}</div>
-      <div style="font-size:12px;opacity:.8;margin-top:10px;font-family:system-ui">Tout ce qui est hors des maisons, c'est du bonus. Mais les détails comptent 👀</div>
-      <div class="row" style="margin-top:14px"><button class="pbtn" id="qu-sac">🎒 Sac</button><button class="pbtn pink" id="qu-x">Fermer</button></div>`);
-    $('#qu-x').onclick = closeModal; $('#qu-sac').onclick = () => { closeModal(); openSac(); };
+    const li = ([e, nom, d, ok, prog]) => `<div class="quete${ok ? ' ok' : ''}"><span>${e}</span><div><b>${esc(nom)}</b><small>${esc(d)}</small></div>${ok ? '<i class="q-ok">✓</i>' : prog ? `<i>${prog}</i>` : ''}</div>`;
+    carnet('quetes', 'Quêtes', 'Tout ce qui est hors des maisons, c\'est du bonus. Mais les détails comptent 👀', `
+      <div class="quete main${save.fin ? ' ok' : ''}"><span>${save.fin ? '💋' : '💗'}</span><div><em>Quête principale</em><b>Un an avec ${esc(C.auteur)}</b><small>Ouvrir les 26 maisons, une par jour. La dernière cache le plus important : le hand placement et le bisou 💋</small>${barre(nbO, 26, 'linear-gradient(90deg,#ff8fbf,#e2588f)')}</div><i>${nbO}/26</i></div>
+      <section class="cn-sec"><h3>Quêtes secondaires <em>${done}/${side.length}</em></h3>${barre(done, side.length, 'linear-gradient(90deg,#7fd48a,#3fae5a)')}<div class="quetes">${side.map(li).join('')}</div></section>`);
   }
   $('#b-album').onclick = () => { initAudio(); if (!uiBusy()) openAlbum(); };
   $('#b-sac').onclick = () => { initAudio(); if (!uiBusy()) openSac(); };
@@ -1541,18 +1584,19 @@
   function devReplier(replier) { DEV.panel = !replier; devPersist(); const p = $('#devpanel'); p.classList.remove('hidden'); p.classList.toggle('replie', replier); const b = $('#dv-pli'); if (b) b.textContent = replier ? '🛠️ Ouvrir' : '▴ Replier'; }
   function buildDev() {
     const p = $('#devpanel');
-    const tabs = [['temps', '🕒 Temps'], ['maisons', '🏠 Maisons'], ['jeux', '🎮 Jeux'], ['edit', '✏️ Éditeur'], ['outils', '🧰 Outils']];
+    const tabs = [['temps', '🕒 Temps'], ['maisons', '🏠 Maisons'], ['jeux', '🎮 Jeux'], ['edit', '✏️ Textes'], ['outils', '🧰 Outils']];
     p.innerHTML = `<div class="dv-head" id="dv-head"><b>🛠️ Dev</b><span class="dv-h-date">${esc(paris().dateStr)} ${esc(paris().hm)}</span><button class="dv-pli" id="dv-pli" title="Replier / déplier">${DEV.panel ? '▴ Replier' : '🛠️ Ouvrir'}</button></div>
       <div class="dv-tabs">${tabs.map(([id, l]) => `<button class="pbtn ${devTab === id ? 'green' : ''}" data-tab="${id}">${l}</button>`).join('')}</div>
       <button class="pbtn ${DEV.melina ? 'pink' : ''}" id="dv-mel" style="width:100%;margin:6px 0">${DEV.melina ? '👀 Vue Mélina ACTIVE (clique pour revenir)' : '👀 Passer en vue Mélina'}</button>
-      ${Object.keys(CORR).length ? `<div class="dv-corr">✏️ <b>${Object.keys(CORR).length} correction${Object.keys(CORR).length > 1 ? 's' : ''} pas encore en ligne</b> (visibles seulement ici).<br><button class="pbtn green" id="dv-corr-pub">🚀 Mettre en ligne</button><button class="pbtn" id="dv-corr-copy">📋 Copier</button><button class="pbtn" id="dv-corr-voir">👀 Voir</button><button class="pbtn" id="dv-corr-del">🗑️ Tout annuler</button><div id="dv-corr-liste"></div></div>` : `<div class="dv-corr ok">✏️ Pour corriger un texte : ouvre la maison et clique sur « ✏️ Modifier » en haut du livre.</div>`}
+      ${(() => { const nb = Object.keys(CORR).length; return `<div class="dv-corr ${nb ? '' : 'ok'}"><div class="dv-corr-l"><button class="pbtn ${nb ? 'green' : ''}" id="dv-corr-pub" ${nb ? '' : 'data-vide="1"'}>🚀 Mettre en ligne${nb ? ` (${nb})` : ''}</button>${nb ? `<button class="pbtn" id="dv-corr-voir">👀 Voir</button><button class="pbtn" id="dv-corr-copy">📋 Copier</button><button class="pbtn" id="dv-corr-del">🗑️</button>` : ''}</div>
+        <div class="dv-corr-t">${nb ? `<b>${nb} correction${nb > 1 ? 's' : ''}</b> visible${nb > 1 ? 's' : ''} seulement ici. Clique sur 🚀 pour que Mélina les ait aussi.` : `Rien à envoyer. Pour corriger : ouvre une maison → « ✏️ Modifier » en haut du livre, ou au musée → ✏️ sur un cartel. Puis reviens cliquer sur 🚀.`}</div><div id="dv-corr-liste"></div></div>`; })()}
       <div id="dv-body"></div>`;
     p.querySelectorAll('[data-tab]').forEach(bt => bt.onclick = () => { devTab = bt.dataset.tab; buildDev(); });
     $('#dv-head').onclick = () => devReplier(DEV.panel);
-    if ($('#dv-corr-pub')) $('#dv-corr-pub').onclick = () => publierCorr();
+    $('#dv-corr-pub').onclick = (e) => e.currentTarget.dataset.vide ? toast('🚀 Rien à envoyer pour l\'instant : corrige d\'abord un texte (« ✏️ Modifier » dans une maison, ou ✏️ sur un cartel du musée).', 6000) : publierCorr();
     if ($('#dv-corr-copy')) {
       $('#dv-corr-copy').onclick = () => { const t = corrTexte(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Copié ! Colle-le-moi dans la conversation et je le mets en ligne.', 5000), () => { $('#dv-corr-liste').innerHTML = `<textarea readonly style="width:100%;height:160px">${esc(t)}</textarea>`; $('#dv-corr-liste textarea').select(); toast('Sélectionne le texte et copie-le (Cmd+C)'); }); };
-      $('#dv-corr-voir').onclick = () => { const L = $('#dv-corr-liste'); L.innerHTML = L.innerHTML ? '' : Object.values(CORR).map(x => `<div class="dv-c1"><b>${x.n}${x.i >= 0 ? ' · p' + (x.i + 1) : ''}</b> ${esc(nomChamp(x.champ))} : <span>${esc(x.apres.slice(0, 90))}${x.apres.length > 90 ? '…' : ''}</span> <button class="pbtn" data-go="${x.n}" data-i="${Math.max(0, x.i)}">↗</button></div>`).join(''); L.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openAt(+b.dataset.go, +b.dataset.i)); };
+      $('#dv-corr-voir').onclick = () => { const L = $('#dv-corr-liste'); L.innerHTML = L.innerHTML ? '' : Object.values(CORR).map(x => `<div class="dv-c1"><b>${x.n === 'musee' ? '🏛️' : x.n}${x.i >= 0 ? ' · p' + (x.i + 1) : ''}</b> ${esc(nomChamp(x.champ))} : <span>${esc(x.apres.slice(0, 90))}${x.apres.length > 90 ? '…' : ''}</span> <button class="pbtn" data-go="${x.n}" data-i="${Math.max(0, x.i)}">↗</button></div>`).join(''); L.querySelectorAll('[data-go]').forEach(b => b.onclick = () => b.dataset.go === 'musee' ? openMusee() : openAt(+b.dataset.go, +b.dataset.i)); };
       $('#dv-corr-del').onclick = (e) => { if (e.target.dataset.sure) { CORR = {}; corrSave(); location.reload(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Sûr ? Re-clique'; } };
     }
     $('#dv-mel').onclick = () => {
@@ -1607,7 +1651,7 @@
       body.querySelectorAll('[data-unwin]').forEach(bt => bt.onclick = () => { delete save.jeux[bt.dataset.unwin]; persist(); buildDev(); });
     }
     if (devTab === 'edit') {
-      body.innerHTML = `<div style="color:#666;font-family:system-ui;font-size:12px;line-height:1.4">Modifie une maison directement ici (format JSON), clique Appliquer, et rouvre-la pour voir. Tes modifs restent sur ce navigateur. Quand c'est bon, « Exporter » te donne le nouveau contenu.js à mettre à la place de l'ancien (ou envoie-le moi).</div>
+      body.innerHTML = `<div style="color:#666;font-family:system-ui;font-size:12px;line-height:1.4">Le plus simple : ouvre la maison et clique « ✏️ Modifier » en haut du livre. Ici, c'est la version avancée (format JSON) : change les textes entre guillemets, clique Appliquer, puis 🚀 Mettre en ligne en haut du panneau.</div>
         <select id="dv-en">${C.cases.map(c => `<option value="${c.n}">${c.n} · ${esc(c.titre)}</option>`).join('')}</select>
         <div><button class="pbtn" id="dv-tpl-l">+ lettre</button><button class="pbtn" id="dv-tpl-p">+ photo</button><button class="pbtn" id="dv-tpl-b">+ bon</button><button class="pbtn" id="dv-tpl-j">+ jeu</button></div>
         <textarea id="dv-json" spellcheck="false"></textarea>
@@ -1625,7 +1669,14 @@
       $('#dv-tpl-j').onclick = () => addPage({ type: 'jeu', jeu: 'flappy', titre: 'Flappy Rat', consigne: 'Atteins 11', objectif: 11 });
       $('#dv-apply').onclick = () => {
         try { const o = JSON.parse($('#dv-json').value); if (!o.n || !Array.isArray(o.pages)) throw new Error('il faut "n" et "pages"');
-          const idx = C.cases.findIndex(c => c.n === o.n); if (idx < 0) C.cases.push(o); else C.cases[idx] = o; saveOverrides(); $('#dv-err').textContent = ''; toast('✅ Maison ' + o.n + ' mise à jour'); }
+          const cs = caseOf(o.n), memeForme = cs.pages.length === o.pages.length && cs.pages.every((pg, i) => pg.type === o.pages[i].type);
+          if (memeForme) { // seulement des textes changés → corrections normales (🚀 Mettre en ligne)
+            let nb = 0; const diff = (a, b, ch, i) => { if (typeof b === 'string' && typeof a === 'string') { if (a !== b) { const k = o.n + '|' + i + '|' + ch; CORR[k] = { n: o.n, i, champ: ch, avant: CORR[k] ? CORR[k].avant : a, apres: b, t: Date.now() }; if (CORR[k].avant === b) delete CORR[k]; nb++; } return; }
+              if (a && b && typeof a === 'object' && typeof b === 'object') Object.keys(b).forEach(k => diff(a[k], b[k], ch ? ch + '.' + k : k, i)); };
+            ['titre', 'intro', 'enigme'].forEach(k => diff(cs[k], o[k], k, -1)); o.pages.forEach((pg, i) => diff(cs.pages[i], pg, '', i));
+            Object.values(CORR).filter(x => x.n === o.n).forEach(x => { const c = x.i < 0 ? cs : cs.pages[x.i]; if (c) cheminSet(c, x.champ, x.apres); });
+            corrSave(); $('#dv-err').textContent = ''; toast(nb ? `✅ ${nb} texte${nb > 1 ? 's' : ''} modifié${nb > 1 ? 's' : ''}. Clique sur 🚀 Mettre en ligne en haut du panneau.` : 'Rien n\'a changé', 5000); buildDev(); return; }
+          const idx = C.cases.findIndex(c => c.n === o.n); if (idx < 0) C.cases.push(o); else C.cases[idx] = o; saveOverrides(); $('#dv-err').textContent = '⚠️ Tu as ajouté, retiré ou changé des pages : ça ne part pas avec 🚀. Envoie-moi la maison (bouton 📤 Exporter puis colle-la-moi).'; toast('✅ Maison ' + o.n + ' mise à jour sur ce navigateur'); }
         catch (e) { $('#dv-err').textContent = 'Erreur : ' + e.message; }
       };
       $('#dv-view').onclick = () => openAt(+$('#dv-en').value, 0);
@@ -1809,23 +1860,22 @@
   }
   function openSettings() {
     const r = R();
-    openModal(`<h2>⚙️ Réglages</h2>
-      <div class="set-row"><span>🎵 Musique</span><input type="range" id="s-mus" min="0" max="100" value="${r.mus}"><span id="s-mus-v">${r.mus}</span></div>
-      <div class="set-row"><span>🔔 Effets</span><input type="range" id="s-fx" min="0" max="100" value="${r.fx}"><span id="s-fx-v">${r.fx}</span></div>
-      <div class="set-row" style="opacity:.85"><span>🎶 En fond</span><span id="s-fond" style="flex:1;width:auto"></span></div>
-      <h3>👑 Personnage</h3><div class="row" id="s-persos"></div>
-      <h3>🛠️ Développeur</h3><div class="row"><button class="pbtn" id="s-dev">${DEV.on ? 'Ouvrir / fermer le panneau dev' : 'Mode développeur (code)'}</button></div>
-      <div class="row" style="margin-top:12px"><button class="pbtn pink" id="s-ok">Fermer</button></div>`);
+    carnet('set', 'Réglages', '', `
+      <section class="cn-sec"><h3>🔊 Son</h3>
+        <div class="set-row"><span>🎵 Musique</span><input type="range" id="s-mus" min="0" max="100" value="${r.mus}"><span id="s-mus-v">${r.mus}</span></div>
+        <div class="set-row"><span>🔔 Effets</span><input type="range" id="s-fx" min="0" max="100" value="${r.fx}"><span id="s-fx-v">${r.fx}</span></div>
+        <div class="set-fond">🎶 En fond : <b id="s-fond"></b></div></section>
+      <section class="cn-sec"><h3>👑 Personnage</h3><div class="set-persos" id="s-persos"></div></section>
+      <section class="cn-sec cn-dev"><h3>🛠️ Développeur</h3><button class="pbtn" id="s-dev">${DEV.on ? 'Ouvrir / fermer le panneau dev' : 'Mode développeur (code)'}</button></section>`);
     const mus = $('#s-mus'), fx = $('#s-fx');
     mus.oninput = () => { r.mus = +mus.value; $('#s-mus-v').textContent = r.mus; applyVolumes(); persist(); };
     fx.oninput = () => { r.fx = +fx.value; $('#s-fx-v').textContent = r.fx; applyVolumes(); persist(); };
     fx.onchange = () => sfx('coin');
     { const pf = (C.bandeSon || []).find(x => x.id === C.musiqueFond); $('#s-fond').textContent = pf ? pf.titre + (pf.artiste ? ' · ' + pf.artiste : '') : 'la chanson de Ratville'; }
     const pbox = $('#s-persos');
-    (C.persos || []).forEach(pp => { const b = document.createElement('button'); b.className = 'pbtn' + (perso === pp.id ? ' pink' : ''); b.textContent = pp.nom + (pp.id === 'glace' ? ' ❄️ (neige)' : ' 🌊 (océan)');
+    (C.persos || []).forEach(pp => { const b = document.createElement('button'); b.className = 'set-perso ' + (pp.id === 'glace' ? 'glace' : 'ocean') + (perso === pp.id ? ' on' : ''); b.innerHTML = `<span>${pp.id === 'glace' ? '❄️' : '🌊'}</span><b>${esc(pp.nom)}</b><small>${esc(pp.desc || '')}<br>${pp.id === 'glace' ? 'Ratville sous la neige' : 'Ratville dans l\'océan'}</small>${perso === pp.id ? '<i>✓ choisie</i>' : ''}`;
       b.onclick = () => { if (perso === pp.id) return; perso = pp.id; setTheme(pp.id); persist(); sfx('success'); closeModal(); toast(pp.id === 'glace' ? '❄️ Ratville est sous la neige' : '🌊 Ratville plonge dans l\'océan'); }; pbox.appendChild(b); });
     $('#s-dev').onclick = () => { closeModal(); if (DEV.on) $('#b-dev').click(); else devAuth(enableDev); };
-    $('#s-ok').onclick = closeModal;
   }
 
   /* ================= QUIZ DU PROF DE SY02 ================= */

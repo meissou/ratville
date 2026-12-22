@@ -116,14 +116,15 @@
     const fc = await gh(jeton, 'contenu.js'); if (!fc) throw Error('contenu.js introuvable sur le dépôt');
     const txt = deUtf8(b64d(fc.content.replace(/\n/g, ''))), i0 = txt.indexOf('window.CONFIG = ') + 16, i1 = txt.lastIndexOf(';');
     const pub = JSON.parse(txt.slice(i0, i1)); const maisons = [...new Set(corrs.map(x => x.n))];
-    for (const n of maisons) {
+    if (maisons.includes('musee') && pub.musee) appliquer(pub.musee, Object.values(reg).filter(x => x.n === 'musee')); // le musée est déjà en clair
+    for (const n of maisons.filter(m => m !== 'musee')) {
       if (!cles[n] || !pub.coffre[n]) throw Error('Clé de la maison ' + n + ' absente');
       const cas = JSON.parse(deUtf8(await aesDec(cles[n], b64d(pub.coffre[n].ct))));
       appliquer(cas, Object.values(reg).filter(x => x.n === n));
       pub.coffre[n].ct = b64e(await aesEnc(cles[n], utf8(JSON.stringify(cas))));
     }
     const neuf = txt.slice(0, i0) + JSON.stringify(pub) + txt.slice(i1);
-    await gh(jeton, 'contenu.js', { method: 'PUT', body: JSON.stringify({ message: 'Corrections du mode dev : maison' + (maisons.length > 1 ? 's ' : ' ') + maisons.join(', '), content: b64e(utf8(neuf)), sha: fc.sha }) });
+    await gh(jeton, 'contenu.js', { method: 'PUT', body: JSON.stringify({ message: 'Corrections du mode dev : ' + maisons.map(m => m === 'musee' ? 'musée' : 'maison ' + m).join(', '), content: b64e(utf8(neuf)), sha: fc.sha }) });
     return maisons;
   }
   window.Coffre = { publier, testerJeton, ouvrir, pret: (n) => !!pret[n], dev, devActif, toutLire, fichier };
