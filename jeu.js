@@ -35,7 +35,21 @@
   function todayN() { const p = paris(); const [y, m, d] = C.debut.split('-').map(Number); return Math.floor((Date.UTC(+p.year, +p.month - 1, +p.day) - Date.UTC(y, m - 1, d)) / 864e5) + 1; }
   function fmtDur(ms) { const s = Math.max(0, ms / 1000 | 0), j = s / 86400 | 0, h = (s % 86400) / 3600 | 0, mi = (s % 3600) / 60 | 0;
     return (j ? j + ' j ' : '') + (j || h ? h + ' h ' : '') + mi + ' min'; }
-  const caseOf = (n) => C.cases.find(c => c.n === n) || { n, titre: 'Maison ' + n, pages: [] };
+  /* ---- corrections rapides du mode dev (✏️ sur chaque page) : gardées dans ce navigateur jusqu'à leur mise en ligne ---- */
+  const CORR_KEY = 'ratville-corrections';
+  let CORR = {}; try { CORR = JSON.parse(localStorage.getItem(CORR_KEY) || '{}') || {}; } catch (e) { CORR = {}; }
+  const corrSave = () => { try { localStorage.setItem(CORR_KEY, JSON.stringify(CORR)); } catch (e) {} };
+  const cheminGet = (o, ch) => ch.split('.').reduce((a, k) => (a == null ? undefined : a[k]), o);
+  const cheminSet = (o, ch, v) => { const ks = ch.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => (a == null ? undefined : a[k]), o); if (t != null && typeof t === 'object') t[last] = v; };
+  const corrVues = new WeakSet();
+  function corrAppliquer(c) {
+    if (!c || c._chiffre) return c; const neuf = !corrVues.has(c); let change = false;
+    for (const [k, x] of Object.entries(CORR)) { if (x.n !== c.n) continue; const cible = x.i < 0 ? c : (c.pages || [])[x.i]; if (!cible) continue; const v = cheminGet(cible, x.champ);
+      if (neuf && v === x.apres) { delete CORR[k]; change = true; continue; } // déjà en ligne : on oublie la correction
+      if (typeof v === 'string' && v !== x.apres) cheminSet(cible, x.champ, x.apres); }
+    corrVues.add(c); if (change) corrSave(); return c;
+  }
+  const caseOf = (n) => corrAppliquer(C.cases.find(c => c.n === n)) || { n, titre: 'Maison ' + n, pages: [] };
 
   /* ================= AUDIO ================= */
   let AC = null, master, sfxGain, bgmGain, bgmNext = 0, bgmStep = 0, bgmMuted = false;
@@ -750,6 +764,7 @@
     $('#book').classList.add('hidden'); $('#book-page').innerHTML = ''; stopFx(); setBgm(true); book = null;
   }
   $('#book-close').onclick = closeBook;
+  $('#book-edit').onclick = () => editerPage();
   $('#book-prev').onclick = () => { if (book && book.i > 0) { book.i--; renderPage(); } };
   $('#book-next').onclick = () => { if (book && book.i < caseOf(book.n).pages.length - 1 && !pageLocked(book.n, book.i + 1)) { book.i++; renderPage(); } else if (book && pageLocked(book.n, book.i + 1)) { sfx('error'); toast('🔒 Gagne le jeu pour débloquer la suite !'); } };
   function renderPage() {
@@ -758,12 +773,47 @@
     document.querySelectorAll('#book-page audio, #book-page video').forEach(a => a.pause());
     setBgm(true);
     const { n, i } = book, pages = caseOf(n).pages, pg = pages[i], el = $('#book-page');
+    const bEd = $('#book-edit'); if (bEd) bEd.classList.toggle('hidden', !DEV.on || !!DEV.melina); book.edit = false;
     el.innerHTML = ''; el.scrollTop = 0;
     $('#book-dots').innerHTML = pages.map((_, k) => `<div class="dot ${k === i ? 'on' : ''} ${pageLocked(n, k) ? 'lock' : ''}"></div>`).join('');
     $('#book-prev').disabled = i === 0;
     $('#book-next').disabled = i >= pages.length - 1;
     if (!pg) { el.innerHTML = '<div class="ptitle">Cette maison est encore vide ✏️</div>'; return; }
     (RENDER[pg.type] || ((e) => e.textContent = 'Type inconnu : ' + pg.type))(el, pg, n, i);
+  }
+  /* ---- éditeur de page sur place ---- */
+  const CH_IGNORE = new Set(['type', 'src', 'jeu', 'style', 'image', 'id', 'enc', 'affiche', 'spotify', 'm', 'd', 'pochette', 'cartes', 'mime', 'f', 'chanson']);
+  const CH_NOM = { titre: 'Titre', texte: 'Texte', signature: 'Signature', detail: 'Détail du bon', legende: 'Légende', description: 'Description de la photo', consigne: 'Consigne', q: 'Question', choix: 'Réponse proposée', indice: 'Indice', question: 'Question (mot de passe)', reponses: 'Réponse acceptée', intro: 'Phrase d\'arrivée', carte: 'Petite carte', message: 'Message', accroche: 'Accroche' };
+  function champsTexte(o, base, out, cles) {
+    if (Array.isArray(o)) o.forEach((v, k) => champsTexte(v, base ? base + '.' + k : String(k), out, null));
+    else if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (CH_IGNORE.has(k) || (cles && !cles.includes(k))) return; champsTexte(o[k], base ? base + '.' + k : k, out, null); });
+    else if (typeof o === 'string' && base) out.push(base);
+    return out;
+  }
+  const nomChamp = (ch) => { const p = ch.split('.'); const mot = p.filter(x => isNaN(x)).pop() || ch; const num = p.filter(x => !isNaN(x)).map(x => +x + 1); return (CH_NOM[mot] || mot) + (num.length ? ' ' + num.join('.') : ''); };
+  function editerPage() {
+    if (!book || !DEV.on) return; const { n, i } = book, cs = caseOf(n), pg = cs.pages[i], el = $('#book-page');
+    if (curGame) { curGame.destroy(); curGame = null; }
+    book.edit = true; $('#book-edit').classList.add('hidden');
+    const bloc = (cible, idx, champs) => champs.map(ch => { const v = cheminGet(cible, ch), long = v.length > 60 || v.includes('\n');
+      return `<label class="ed-l"><span>${esc(nomChamp(ch))}${CORR[n + '|' + idx + '|' + ch] ? ' <em>✏️ modifié</em>' : ''}</span>${long ? `<textarea data-i="${idx}" data-ch="${esc(ch)}" rows="${Math.min(16, 2 + Math.ceil(v.length / 70) + (v.match(/\n/g) || []).length)}">${esc(v)}</textarea>` : `<input data-i="${idx}" data-ch="${esc(ch)}" value="${esc(v)}">`}</label>`; }).join('');
+    const chP = pg ? champsTexte(pg, '', [], null) : [], chC = champsTexte(cs, '', [], ['titre', 'intro', 'enigme']);
+    el.innerHTML = `<div class="ed"><div class="ptitle">✏️ Modifier la page ${i + 1}</div>
+      <div class="ed-aide">Corrige directement, puis « Enregistrer ». C'est visible tout de suite sur ce navigateur. Pour que Mélina le voie aussi, envoie-moi tes corrections : 🛠️ → « Copier mes corrections ». <b>**gras**</b>, <i>*italique*</i>, ~~barré~~ marchent dans les lettres.</div>
+      ${chP.length ? bloc(pg, i, chP) : '<div class="ed-aide">Rien à écrire sur cette page.</div>'}
+      <details class="ed-maison"><summary>🏠 La maison (titre, phrase d'arrivée, mot de passe)</summary>${bloc(cs, -1, chC)}</details>
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="pbtn green" id="ed-ok">💾 Enregistrer</button><button class="pbtn" id="ed-x">Annuler</button></div></div>`;
+    el.querySelectorAll('input, textarea').forEach(x => { x.addEventListener('keydown', e => e.stopPropagation()); x.addEventListener('keyup', e => e.stopPropagation()); });
+    $('#ed-x').onclick = () => renderPage();
+    $('#ed-ok').onclick = () => { let nb = 0;
+      el.querySelectorAll('[data-ch]').forEach(x => { const idx = +x.dataset.i, ch = x.dataset.ch, cible = idx < 0 ? cs : cs.pages[idx], avant = cheminGet(cible, ch), apres = x.value; if (apres === avant) return;
+        const k = n + '|' + idx + '|' + ch; CORR[k] = { n, i: idx, champ: ch, avant: CORR[k] ? CORR[k].avant : avant, apres, t: Date.now() }; if (CORR[k].avant === apres) delete CORR[k]; cheminSet(cible, ch, apres); nb++; });
+      corrSave(); $('#book-title').innerHTML = `Maison ${n} · ${esc(cs.titre)}<small>${esc(dateLabel(n))}</small>`;
+      toast(nb ? `✅ ${nb} correction${nb > 1 ? 's' : ''} enregistrée${nb > 1 ? 's' : ''} (ce navigateur). Envoie-les-moi via 🛠️ quand tu as fini.` : 'Rien n\'a changé', 4500); renderPage(); if ($('#devpanel') && DEV.on) buildDev(); };
+  }
+  function corrTexte() {
+    const l = Object.values(CORR).sort((a, b) => a.n - b.n || a.i - b.i);
+    return 'CORRECTIONS RATVILLE (à coller à Claude)\n\n' + l.map(x => `Maison ${x.n} · ${x.i < 0 ? 'la maison' : 'page ' + (x.i + 1)} · ${nomChamp(x.champ)}\nAVANT : ${x.avant}\nAPRÈS : ${x.apres}`).join('\n\n---\n\n') + '\n\nCODE : ' + JSON.stringify(l.map(({ n, i, champ, apres }) => ({ n, i, champ, apres })));
   }
   function fmtText(s) {
     return esc(s).replace(/~~(.+?)~~/g, '<del>$1</del>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
@@ -1392,9 +1442,15 @@
     p.innerHTML = `<div class="dv-head" id="dv-head"><b>🛠️ Dev</b><span class="dv-h-date">${esc(paris().dateStr)} ${esc(paris().hm)}</span><button class="dv-pli" id="dv-pli" title="Replier / déplier">${DEV.panel ? '▴ Replier' : '🛠️ Ouvrir'}</button></div>
       <div class="dv-tabs">${tabs.map(([id, l]) => `<button class="pbtn ${devTab === id ? 'green' : ''}" data-tab="${id}">${l}</button>`).join('')}</div>
       <button class="pbtn ${DEV.melina ? 'pink' : ''}" id="dv-mel" style="width:100%;margin:6px 0">${DEV.melina ? '👀 Vue Mélina ACTIVE (clique pour revenir)' : '👀 Passer en vue Mélina'}</button>
+      ${Object.keys(CORR).length ? `<div class="dv-corr">✏️ <b>${Object.keys(CORR).length} correction${Object.keys(CORR).length > 1 ? 's' : ''} pas encore en ligne</b> (visibles seulement ici).<br><button class="pbtn pink" id="dv-corr-copy">📋 Copier mes corrections</button><button class="pbtn" id="dv-corr-voir">👀 Voir</button><button class="pbtn" id="dv-corr-del">🗑️ Tout annuler</button><div id="dv-corr-liste"></div></div>` : `<div class="dv-corr ok">✏️ Pour corriger un texte : ouvre la maison et clique sur « ✏️ Modifier » en haut du livre.</div>`}
       <div id="dv-body"></div>`;
     p.querySelectorAll('[data-tab]').forEach(bt => bt.onclick = () => { devTab = bt.dataset.tab; buildDev(); });
     $('#dv-head').onclick = () => devReplier(DEV.panel);
+    if ($('#dv-corr-copy')) {
+      $('#dv-corr-copy').onclick = () => { const t = corrTexte(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Copié ! Colle-le-moi dans la conversation et je le mets en ligne.', 5000), () => { $('#dv-corr-liste').innerHTML = `<textarea readonly style="width:100%;height:160px">${esc(t)}</textarea>`; $('#dv-corr-liste textarea').select(); toast('Sélectionne le texte et copie-le (Cmd+C)'); }); };
+      $('#dv-corr-voir').onclick = () => { const L = $('#dv-corr-liste'); L.innerHTML = L.innerHTML ? '' : Object.values(CORR).map(x => `<div class="dv-c1"><b>${x.n}${x.i >= 0 ? ' · p' + (x.i + 1) : ''}</b> ${esc(nomChamp(x.champ))} : <span>${esc(x.apres.slice(0, 90))}${x.apres.length > 90 ? '…' : ''}</span> <button class="pbtn" data-go="${x.n}" data-i="${Math.max(0, x.i)}">↗</button></div>`).join(''); L.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openAt(+b.dataset.go, +b.dataset.i)); };
+      $('#dv-corr-del').onclick = (e) => { if (e.target.dataset.sure) { CORR = {}; corrSave(); location.reload(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Sûr ? Re-clique'; } };
+    }
     $('#dv-mel').onclick = () => {
       if (!DEV.melina) { DEV.saved = { unlockAll: DEV.unlockAll, skipRiddles: DEV.skipRiddles, showAnswers: DEV.showAnswers, fast: DEV.fast }; Object.assign(DEV, { unlockAll: false, skipRiddles: false, showAnswers: false, fast: false, melina: true }); toast('👀 Vue Mélina : exactement ce qu\'elle verra (à la date simulée)'); }
       else { Object.assign(DEV, DEV.saved || {}, { melina: false }); toast('🛠️ Retour aux réglages dev'); }

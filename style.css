@@ -373,3 +373,20 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 #devpanel.replie .dv-head b { display: none; }
 #devpanel.replie .dv-pli { padding: 8px; }
 #devpanel.replie { bottom: auto; top: 46%; right: 4px; }
+
+/* corrections rapides (mode dev) */
+.book-btns { display: flex; gap: 8px; align-items: center; }
+#book-edit { font-size: 9px; }
+.ed { text-align: left; max-width: 720px; margin: 0 auto; }
+.ed-aide { font: 13px/1.5 system-ui, sans-serif; color: #6a5a40; background: #fff8e6; border: 2px dashed #e0c98a; border-radius: 8px; padding: 8px 10px; margin: 8px 0 12px; }
+.ed-l { display: block; margin: 10px 0; }
+.ed-l span { display: block; font-size: 9px; color: #7a2e3a; margin-bottom: 4px; }
+.ed-l em { color: #2a7a4a; font-style: normal; }
+.ed-l textarea, .ed-l input { width: 100%; box-sizing: border-box; font: 15px/1.5 system-ui, sans-serif; padding: 8px 10px; border: 3px solid #3a3a52; border-radius: 8px; background: #fffdf7; resize: vertical; }
+.ed-l textarea:focus, .ed-l input:focus { outline: none; border-color: #c2185b; }
+.ed-maison { margin-top: 14px; font: 13px system-ui, sans-serif; }
+.ed-maison summary { cursor: pointer; font-weight: 600; color: #7a2e3a; }
+#devpanel .dv-corr { font-family: system-ui; font-size: 12px; line-height: 1.5; background: #fff3f8; border: 2px solid #f39abd; border-radius: 8px; padding: 8px; margin: 6px 0; }
+#devpanel .dv-corr.ok { background: #f4fff7; border-color: #9fe0b5; color: #2a6a42; }
+#devpanel .dv-c1 { margin: 4px 0; font-size: 11px; } #devpanel .dv-c1 span { color: #555; }
+.ed > .row { position: sticky; bottom: -16px; background: linear-gradient(transparent, #f5ead3 30%); padding: 14px 0 10px; }
