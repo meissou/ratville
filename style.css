@@ -357,3 +357,19 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 .bt-platine { font-size: 54px; margin: 6px 0; }
 .bt-platine.tourne { animation: btTourne 1.6s linear infinite; display: inline-block; }
 @keyframes btTourne { to { transform: rotate(360deg); } }
+
+/* panneau dev repliable (souris et doigt) */
+#devpanel { padding-top: 0; }
+#devpanel .dv-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; margin: 0 -14px 8px; padding: 10px 14px; background: #5ad18a; color: #fff; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+#devpanel .dv-head b { font-size: 11px; }
+#devpanel .dv-h-date { flex: 1; font-size: 8px; opacity: .9; }
+#devpanel .dv-pli { font: 10px 'Press Start 2P', monospace; padding: 8px 10px; min-height: 36px; border: 3px solid #1f8a4c; border-radius: 8px; background: #fff; color: #1f8a4c; cursor: pointer; touch-action: manipulation; }
+#devpanel.replie { width: auto; max-height: none; overflow: visible; padding-bottom: 0; }
+#devpanel.replie > :not(.dv-head) { display: none !important; }
+#devpanel.replie .dv-head { margin-bottom: 0; }
+#devpanel.replie .dv-h-date { display: none; }
+#devpanel.replie { top: auto; bottom: 12px; right: 12px; padding: 0; background: transparent; box-shadow: none; }
+#devpanel.replie .dv-head { margin: 0; padding: 6px; border-radius: 12px; box-shadow: 0 0 0 3px #1f8a4c, 0 4px 0 rgba(0,0,0,.25); opacity: .9; }
+#devpanel.replie .dv-head b { display: none; }
+#devpanel.replie .dv-pli { padding: 8px; }
+#devpanel.replie { bottom: auto; top: 46%; right: 4px; }

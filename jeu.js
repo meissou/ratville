@@ -1369,8 +1369,8 @@
     if (loadOverrides()) setTimeout(() => toast('✏️ Tes modifs de contenu (éditeur dev) sont chargées'), 800);
     $('#b-dev').classList.remove('hidden');
     document.body.insertAdjacentHTML('beforeend', '<div class="devbadge">MODE DEV</div>');
-    $('#b-dev').onclick = () => { DEV.panel = !DEV.panel; devPersist(); $('#devpanel').classList.toggle('hidden', !DEV.panel); };
-    buildDev(); $('#devpanel').classList.toggle('hidden', !DEV.panel);
+    $('#b-dev').onclick = () => devReplier(DEV.panel);
+    buildDev(); $('#devpanel').classList.remove('hidden'); $('#devpanel').classList.toggle('replie', !DEV.panel);
     setupTitle();
   }
   const OVR_KEY = 'ratville-dev-contenu';
@@ -1385,14 +1385,16 @@
   }
   const PG_ICON = { lettre: '✉️', photos: '📷', musique: '🎵', bon: '🎟️', quiz: '❓', jeu: '🎮', gateau: '🎂', video: '🎬', generique: '🎞️', carte: '🃏' };
   let devTab = 'temps';
+  function devReplier(replier) { DEV.panel = !replier; devPersist(); const p = $('#devpanel'); p.classList.remove('hidden'); p.classList.toggle('replie', replier); const b = $('#dv-pli'); if (b) b.textContent = replier ? '🛠️ Ouvrir' : '▴ Replier'; }
   function buildDev() {
     const p = $('#devpanel');
     const tabs = [['temps', '🕒 Temps'], ['maisons', '🏠 Maisons'], ['jeux', '🎮 Jeux'], ['edit', '✏️ Éditeur'], ['outils', '🧰 Outils']];
-    p.innerHTML = `<h3>🛠️ MODE DÉVELOPPEUR <small style="color:#666">· ${esc(paris().dateStr)} ${esc(paris().hm)}</small></h3>
+    p.innerHTML = `<div class="dv-head" id="dv-head"><b>🛠️ Dev</b><span class="dv-h-date">${esc(paris().dateStr)} ${esc(paris().hm)}</span><button class="dv-pli" id="dv-pli" title="Replier / déplier">${DEV.panel ? '▴ Replier' : '🛠️ Ouvrir'}</button></div>
       <div class="dv-tabs">${tabs.map(([id, l]) => `<button class="pbtn ${devTab === id ? 'green' : ''}" data-tab="${id}">${l}</button>`).join('')}</div>
       <button class="pbtn ${DEV.melina ? 'pink' : ''}" id="dv-mel" style="width:100%;margin:6px 0">${DEV.melina ? '👀 Vue Mélina ACTIVE (clique pour revenir)' : '👀 Passer en vue Mélina'}</button>
       <div id="dv-body"></div>`;
     p.querySelectorAll('[data-tab]').forEach(bt => bt.onclick = () => { devTab = bt.dataset.tab; buildDev(); });
+    $('#dv-head').onclick = () => devReplier(DEV.panel);
     $('#dv-mel').onclick = () => {
       if (!DEV.melina) { DEV.saved = { unlockAll: DEV.unlockAll, skipRiddles: DEV.skipRiddles, showAnswers: DEV.showAnswers, fast: DEV.fast }; Object.assign(DEV, { unlockAll: false, skipRiddles: false, showAnswers: false, fast: false, melina: true }); toast('👀 Vue Mélina : exactement ce qu\'elle verra (à la date simulée)'); }
       else { Object.assign(DEV, DEV.saved || {}, { melina: false }); toast('🛠️ Retour aux réglages dev'); }
