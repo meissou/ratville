@@ -968,10 +968,27 @@
     return img;
   }
   $('#lightbox').onclick = () => $('#lightbox').classList.add('hidden');
+  /* lettre dans le noir : la souris (ou le doigt) est une lampe torche */
+  function lampeTorche(el, lettre, cle) {
+    save.lumiere = save.lumiere || {}; if (save.lumiere[cle]) return;
+    const wrap = document.createElement('div'); wrap.className = 'noir-wrap'; lettre.before(wrap); wrap.appendChild(lettre);
+    const nuit = document.createElement('div'); nuit.className = 'noir-nuit'; wrap.appendChild(nuit);
+    el.insertAdjacentHTML('afterbegin', `<div class="noir-aide">🔦 Il fait tout noir… glisse ta souris (ou ton doigt) pour éclairer la lettre <button class="pbtn" id="noir-on">💡 Allumer</button></div>`);
+    const G = 12, vus = new Set(); let fini = false;
+    const allumer = () => { if (fini) return; fini = true; wrap.classList.add('allume'); sfx('success'); save.lumiere[cle] = 1; persist(); const a = $('.noir-aide'); if (a) a.innerHTML = '💡 Et la lumière fut.'; };
+    const bouge = (x, y) => { const r = wrap.getBoundingClientRect(); const px = x - r.left, py = y - r.top; nuit.style.setProperty('--x', px + 'px'); nuit.style.setProperty('--y', py + 'px');
+      if (px >= 0 && py >= 0 && px <= r.width && py <= r.height) { vus.add(Math.floor(px / r.width * G) + ',' + Math.floor(py / r.height * G)); if (vus.size >= G * G * 0.55) setTimeout(allumer, 600); } };
+    wrap.addEventListener('pointermove', e => bouge(e.clientX, e.clientY));
+    wrap.addEventListener('pointerdown', e => bouge(e.clientX, e.clientY));
+    wrap.addEventListener('touchmove', e => { if (!fini) { e.preventDefault(); const t = e.touches[0]; bouge(t.clientX, t.clientY); } }, { passive: false });
+    wrap.addEventListener('pointerleave', () => { nuit.style.setProperty('--x', '-999px'); });
+    $('#noir-on').onclick = allumer;
+  }
   const RENDER = {
     lettre(el, pg) {
       if (pg.titre) el.insertAdjacentHTML('beforeend', `<div class="ptitle">${esc(pg.titre)}</div>`);
       el.insertAdjacentHTML('beforeend', `<div class="lettre">${fmtText(pg.texte || '')}${pg.signature ? `<div class="sig">${esc(pg.signature)}</div>` : ''}</div>`);
+      if (pg.noir) lampeTorche(el, el.querySelector('.lettre'), book.n + '-' + book.i);
     },
     photos(el, pg) {
       if (pg.titre) el.insertAdjacentHTML('beforeend', `<div class="ptitle">${esc(pg.titre)}</div>`);
@@ -1574,7 +1591,7 @@
   function saveOverrides() { try { localStorage.setItem(OVR_KEY, JSON.stringify(C)); } catch (e) { toast('⚠️ Impossible de sauvegarder (stockage plein ?)'); } }
   function openAt(n, i) { if (viaCoffre(n, () => openAt(n, i))) return; if (bookOpen()) closeBook(); closeModal(); if (!perso) choose('glace'); openBook(n); book.i = Math.min(i || 0, caseOf(n).pages.length - 1); renderPage(); }
   function resetHouse(n) {
-    delete save.opened[n]; delete save.solved[n];
+    delete save.opened[n]; delete save.solved[n]; if (save.lumiere) for (const k of Object.keys(save.lumiere)) if (k.startsWith(n + '-')) delete save.lumiere[k];
     for (const k of Object.keys(save.jeux)) if (k.startsWith(n + '-')) delete save.jeux[k];
     for (const k of Object.keys(save.bons)) if (k.startsWith(n + '-')) delete save.bons[k];
     save.sac = save.sac.filter(x => x.n !== n); persist();

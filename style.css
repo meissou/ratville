@@ -611,3 +611,11 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 .set-perso i { position: absolute; top: 10px; right: 12px; font: 8px 'Press Start 2P', monospace; font-style: normal; background: #fff; color: #c2185b; padding: 5px 7px; border-radius: 8px; }
 .cn-dev .pbtn { font-size: 9px; }
 @media (max-width: 640px) { .cn-tab { padding: 10px 8px; font-size: 0; } .cn-tab span { font-size: 18px; } .cn-stats { grid-template-columns: repeat(2, 1fr); } .cn-corps, .cn-titre { padding-left: 16px; padding-right: 16px; } }
+/* lettre dans le noir (lampe torche) */
+.noir-aide { text-align: center; font: 14px system-ui, sans-serif; color: #5a4a6a; margin: 0 0 10px; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.noir-aide .pbtn { font-size: 9px; padding: 6px 8px; }
+.noir-wrap { position: relative; border-radius: 10px; overflow: hidden; cursor: none; touch-action: none; }
+.noir-wrap.allume { cursor: auto; touch-action: auto; }
+.noir-nuit { --x: -999px; --y: -999px; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle 110px at var(--x) var(--y), rgba(255,220,140,.18), transparent 70%), #07060d;
+  -webkit-mask-image: radial-gradient(circle 95px at var(--x) var(--y), transparent 0 45%, rgba(0,0,0,.55) 70%, #000 100%); mask-image: radial-gradient(circle 95px at var(--x) var(--y), transparent 0 45%, rgba(0,0,0,.55) 70%, #000 100%); transition: opacity 1.2s; }
+.noir-wrap.allume .noir-nuit { opacity: 0; }
