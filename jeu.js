@@ -834,7 +834,7 @@
       return `<label class="ed-l"><span>${esc(nomChamp(ch))}${CORR[n + '|' + idx + '|' + ch] ? ' <em>✏️ modifié</em>' : ''}</span>${long ? `<textarea data-i="${idx}" data-ch="${esc(ch)}" rows="${Math.min(16, 2 + Math.ceil(v.length / 70) + (v.match(/\n/g) || []).length)}">${esc(v)}</textarea>` : `<input data-i="${idx}" data-ch="${esc(ch)}" value="${esc(v)}">`}</label>`; }).join('');
     const chP = pg ? champsTexte(pg, '', [], null) : [], chC = champsTexte(cs, '', [], ['titre', 'intro', 'enigme']);
     el.innerHTML = `<div class="ed"><div class="ptitle">✏️ Modifier la page ${i + 1}</div>
-      <div class="ed-aide">Corrige directement, puis « Enregistrer ». C'est visible tout de suite sur ce navigateur. Pour que Mélina le voie aussi, envoie-moi tes corrections : 🛠️ → « Copier mes corrections ». <b>**gras**</b>, <i>*italique*</i>, ~~barré~~ marchent dans les lettres.</div>
+      <div class="ed-aide">Corrige directement, puis « Enregistrer ». C'est visible tout de suite sur ce navigateur. Pour que Mélina le voie aussi : 🛠️ → « 🚀 Mettre en ligne ». <b>**gras**</b>, <i>*italique*</i>, ~~barré~~ marchent dans les lettres.</div>
       ${chP.length ? bloc(pg, i, chP) : '<div class="ed-aide">Rien à écrire sur cette page.</div>'}
       <details class="ed-maison"><summary>🏠 La maison (titre, phrase d'arrivée, mot de passe)</summary>${bloc(cs, -1, chC)}</details>
       <div class="row" style="justify-content:center;margin-top:12px"><button class="pbtn green" id="ed-ok">💾 Enregistrer</button><button class="pbtn" id="ed-x">Annuler</button></div></div>`;
@@ -844,7 +844,35 @@
       el.querySelectorAll('[data-ch]').forEach(x => { const idx = +x.dataset.i, ch = x.dataset.ch, cible = idx < 0 ? cs : cs.pages[idx], avant = cheminGet(cible, ch), apres = x.value; if (apres === avant) return;
         const k = n + '|' + idx + '|' + ch; CORR[k] = { n, i: idx, champ: ch, avant: CORR[k] ? CORR[k].avant : avant, apres, t: Date.now() }; if (CORR[k].avant === apres) delete CORR[k]; cheminSet(cible, ch, apres); nb++; });
       corrSave(); $('#book-title').innerHTML = `Maison ${n} · ${esc(cs.titre)}<small>${esc(dateLabel(n))}</small>`;
-      toast(nb ? `✅ ${nb} correction${nb > 1 ? 's' : ''} enregistrée${nb > 1 ? 's' : ''} (ce navigateur). Envoie-les-moi via 🛠️ quand tu as fini.` : 'Rien n\'a changé', 4500); renderPage(); if ($('#devpanel') && DEV.on) buildDev(); };
+      toast(nb ? `✅ ${nb} correction${nb > 1 ? 's' : ''} enregistrée${nb > 1 ? 's' : ''} (ce navigateur). Quand tu as fini : 🛠️ → « 🚀 Mettre en ligne ».` : 'Rien n\'a changé', 4500); renderPage(); if ($('#devpanel') && DEV.on) buildDev(); };
+  }
+  const GH_KEY = 'ratville-gh';
+  const GH_LIEN = 'https://github.com/settings/personal-access-tokens/new?name=Ratville+corrections&description=Mise+en+ligne+des+corrections+du+mode+dev&target_name=meissou&expires_in=90&contents=write';
+  function appliquerCorr(cas, liste) { for (const x of liste) { const cible = x.i < 0 ? cas : (cas.pages || [])[x.i]; if (cible && typeof cheminGet(cible, x.champ) === 'string') cheminSet(cible, x.champ, x.apres); } }
+  function publierCorr() {
+    const L = $('#dv-corr-liste');
+    if (!window.Coffre || !Coffre.publier) { toast('🚀 Ça marche seulement sur le vrai site (meissou.github.io). Ici, utilise « 📋 Copier ».', 5000); return; }
+    let jeton = ''; try { jeton = localStorage.getItem(GH_KEY) || ''; } catch (e) {}
+    if (!jeton) {
+      L.innerHTML = `<div class="dv-gh"><b>Une seule fois : autoriser ce navigateur à mettre en ligne</b>
+        <ol><li>Ouvre <a href="${GH_LIEN}" target="_blank" rel="noopener">ce lien GitHub</a> (connecté avec le compte <b>meissou</b>). Le nom, la durée (90 jours) et le droit « Contents » sont déjà remplis.</li>
+        <li>À « Repository access », choisis <b>Only select repositories</b> puis coche <b>ratville</b>.</li>
+        <li>Clique sur <b>Generate token</b> en bas, copie le code qui commence par <code>github_pat_</code>.</li>
+        <li>Colle-le ici. Il reste seulement dans ce navigateur, il n'est jamais envoyé ailleurs qu'à GitHub.</li></ol>
+        <input id="dv-gh-in" type="password" placeholder="github_pat_…" autocomplete="off"><button class="pbtn green" id="dv-gh-ok">Enregistrer et mettre en ligne</button></div>`;
+      const inp = $('#dv-gh-in'); ['keydown', 'keyup'].forEach(ev => inp.addEventListener(ev, e => e.stopPropagation()));
+      $('#dv-gh-ok').onclick = async () => { const j = inp.value.trim(); if (!j) return; $('#dv-gh-ok').textContent = 'Vérification…';
+        if (await Coffre.testerJeton(j)) { try { localStorage.setItem(GH_KEY, j); } catch (e) {} L.innerHTML = ''; publierCorr(); }
+        else { $('#dv-gh-ok').textContent = 'Enregistrer et mettre en ligne'; toast('🔑 Ce jeton ne peut pas écrire sur ratville. Vérifie l\'étape 2 (ratville coché) et « Contents : Read and write ».', 6500); } };
+      return;
+    }
+    const liste = Object.values(CORR); if (!liste.length) return;
+    const bt = $('#dv-corr-pub'); bt.disabled = true; bt.textContent = '⏳ Envoi…';
+    Coffre.publier(jeton, liste, appliquerCorr).then((ms) => {
+      bt.textContent = '✅ En ligne'; toast(`🚀 Envoyé ! Maison${ms.length > 1 ? 's' : ''} ${ms.join(', ')} : Mélina verra la nouvelle version d'ici 2 minutes (le temps que GitHub republie).`, 7000);
+      L.innerHTML = '<div class="dv-gh ok">✅ Corrections envoyées, chiffrées. Elles restent affichées ici jusqu\'à ce que le site soit republié, puis disparaissent toutes seules de cette liste.</div>';
+    }, (e) => { bt.disabled = false; bt.textContent = '🚀 Mettre en ligne'; toast('❌ ' + e.message, 7000);
+      if (/jeton/.test(e.message)) { try { localStorage.removeItem(GH_KEY); } catch (er) {} } });
   }
   function corrTexte() {
     const l = Object.values(CORR).sort((a, b) => a.n - b.n || a.i - b.i);
@@ -1517,10 +1545,11 @@
     p.innerHTML = `<div class="dv-head" id="dv-head"><b>🛠️ Dev</b><span class="dv-h-date">${esc(paris().dateStr)} ${esc(paris().hm)}</span><button class="dv-pli" id="dv-pli" title="Replier / déplier">${DEV.panel ? '▴ Replier' : '🛠️ Ouvrir'}</button></div>
       <div class="dv-tabs">${tabs.map(([id, l]) => `<button class="pbtn ${devTab === id ? 'green' : ''}" data-tab="${id}">${l}</button>`).join('')}</div>
       <button class="pbtn ${DEV.melina ? 'pink' : ''}" id="dv-mel" style="width:100%;margin:6px 0">${DEV.melina ? '👀 Vue Mélina ACTIVE (clique pour revenir)' : '👀 Passer en vue Mélina'}</button>
-      ${Object.keys(CORR).length ? `<div class="dv-corr">✏️ <b>${Object.keys(CORR).length} correction${Object.keys(CORR).length > 1 ? 's' : ''} pas encore en ligne</b> (visibles seulement ici).<br><button class="pbtn pink" id="dv-corr-copy">📋 Copier mes corrections</button><button class="pbtn" id="dv-corr-voir">👀 Voir</button><button class="pbtn" id="dv-corr-del">🗑️ Tout annuler</button><div id="dv-corr-liste"></div></div>` : `<div class="dv-corr ok">✏️ Pour corriger un texte : ouvre la maison et clique sur « ✏️ Modifier » en haut du livre.</div>`}
+      ${Object.keys(CORR).length ? `<div class="dv-corr">✏️ <b>${Object.keys(CORR).length} correction${Object.keys(CORR).length > 1 ? 's' : ''} pas encore en ligne</b> (visibles seulement ici).<br><button class="pbtn green" id="dv-corr-pub">🚀 Mettre en ligne</button><button class="pbtn" id="dv-corr-copy">📋 Copier</button><button class="pbtn" id="dv-corr-voir">👀 Voir</button><button class="pbtn" id="dv-corr-del">🗑️ Tout annuler</button><div id="dv-corr-liste"></div></div>` : `<div class="dv-corr ok">✏️ Pour corriger un texte : ouvre la maison et clique sur « ✏️ Modifier » en haut du livre.</div>`}
       <div id="dv-body"></div>`;
     p.querySelectorAll('[data-tab]').forEach(bt => bt.onclick = () => { devTab = bt.dataset.tab; buildDev(); });
     $('#dv-head').onclick = () => devReplier(DEV.panel);
+    if ($('#dv-corr-pub')) $('#dv-corr-pub').onclick = () => publierCorr();
     if ($('#dv-corr-copy')) {
       $('#dv-corr-copy').onclick = () => { const t = corrTexte(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Copié ! Colle-le-moi dans la conversation et je le mets en ligne.', 5000), () => { $('#dv-corr-liste').innerHTML = `<textarea readonly style="width:100%;height:160px">${esc(t)}</textarea>`; $('#dv-corr-liste textarea').select(); toast('Sélectionne le texte et copie-le (Cmd+C)'); }); };
       $('#dv-corr-voir').onclick = () => { const L = $('#dv-corr-liste'); L.innerHTML = L.innerHTML ? '' : Object.values(CORR).map(x => `<div class="dv-c1"><b>${x.n}${x.i >= 0 ? ' · p' + (x.i + 1) : ''}</b> ${esc(nomChamp(x.champ))} : <span>${esc(x.apres.slice(0, 90))}${x.apres.length > 90 ? '…' : ''}</span> <button class="pbtn" data-go="${x.n}" data-i="${Math.max(0, x.i)}">↗</button></div>`).join(''); L.querySelectorAll('[data-go]').forEach(b => b.onclick = () => openAt(+b.dataset.go, +b.dataset.i)); };

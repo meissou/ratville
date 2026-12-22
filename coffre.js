@@ -3,7 +3,7 @@
    ou avec le code développeur. Les clés obtenues sont gardées dans le navigateur. */
 (function () {
   const C = window.CONFIG; if (!C || !C.coffre) return;
-  const KEY = 'ratville-cles-v1', DEVK = 'ratville-dev-cles';
+  const KEY = 'ratville-cles-v2', DEVK = 'ratville-dev-cles';
   const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
   const b64e = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   let cles = {};
@@ -81,5 +81,50 @@
     if (!urls[rel]) urls[rel] = (async () => { const k = await cle(e.n); const res = await fetch(e.f); const data = await aesDec(k, new Uint8Array(await res.arrayBuffer())); return URL.createObjectURL(new Blob([data], { type: e.mime })); })().catch((err) => { delete urls[rel]; throw err; });
     return urls[rel];
   }
-  window.Coffre = { ouvrir, pret: (n) => !!pret[n], dev, devActif, toutLire, fichier };
+  // ---- mise en ligne des corrections du mode dev (API GitHub, jeton gardé seulement dans ce navigateur) ----
+  const DEPOT = 'meissou/ratville', API = 'https://api.github.com/repos/' + DEPOT + '/contents/';
+  async function aesEnc(kb64, bytes) {
+    const key = await crypto.subtle.importKey('raw', b64d(kb64), 'AES-GCM', false, ['encrypt']);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes));
+    const out = new Uint8Array(12 + c.length); out.set(iv); out.set(c, 12); return out;
+  }
+  const utf8 = (t) => new TextEncoder().encode(t), deUtf8 = (u) => new TextDecoder().decode(u);
+  async function gh(jeton, chemin, opts) {
+    const r = await fetch(API + chemin + (opts ? '' : '?t=' + Date.now()), Object.assign({ cache: 'no-store' }, opts || {}, { headers: { Authorization: 'Bearer ' + jeton, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } }));
+    if (r.status === 404 && !opts) return null;
+    if (r.status === 401) throw Error('🔑 Le jeton GitHub est refusé (expiré ou mal copié). Recrée-le.');
+    if (r.status === 403 || r.status === 404) throw Error('🔑 Le jeton n\'a pas le droit d\'écrire sur le dépôt ratville (« Contents : Read and write » + dépôt ratville coché).');
+    if (r.status === 409) throw Error('Le site a changé pendant l\'envoi, réessaie dans une minute.');
+    if (!r.ok) throw Error('GitHub a répondu ' + r.status);
+    return r.json();
+  }
+  async function testerJeton(jeton) {
+    const r = await fetch('https://api.github.com/repos/' + DEPOT, { headers: { Authorization: 'Bearer ' + jeton, Accept: 'application/vnd.github+json' } });
+    if (!r.ok) return false; const j = await r.json(); return !!(j.permissions && j.permissions.push);
+  }
+  // corrs : liste [{n,i,champ,avant,apres}] ; appliquer(cas, liste) modifie la maison déchiffrée
+  async function publier(jeton, corrs, appliquer) {
+    if (!cles.corr) throw Error('Tape d\'abord le code développeur (le coffre n\'est pas ouvert).');
+    // 1) le registre chiffré des corrections (pour que Claude les reporte dans la source)
+    const fe = await gh(jeton, 'corrections.enc'); let reg = {};
+    if (fe) try { JSON.parse(deUtf8(await aesDec(cles.corr, b64d(atob(fe.content.replace(/\n/g, '')).trim())))).forEach(x => { reg[x.n + '|' + x.i + '|' + x.champ] = x; }); } catch (e) { console.warn('registre illisible', e); }
+    corrs.forEach(x => { const k = x.n + '|' + x.i + '|' + x.champ; reg[k] = { n: x.n, i: x.i, champ: x.champ, avant: reg[k] ? reg[k].avant : x.avant, apres: x.apres, t: x.t || Date.now() }; });
+    const regTxt = b64e(await aesEnc(cles.corr, utf8(JSON.stringify(Object.values(reg)))));
+    await gh(jeton, 'corrections.enc', { method: 'PUT', body: JSON.stringify({ message: 'Corrections du mode dev (registre chiffré)', content: btoa(regTxt + '\n'), sha: fe ? fe.sha : undefined }) });
+    // 2) les maisons modifiées, rechiffrées avec leur propre clé dans contenu.js
+    const fc = await gh(jeton, 'contenu.js'); if (!fc) throw Error('contenu.js introuvable sur le dépôt');
+    const txt = deUtf8(b64d(fc.content.replace(/\n/g, ''))), i0 = txt.indexOf('window.CONFIG = ') + 16, i1 = txt.lastIndexOf(';');
+    const pub = JSON.parse(txt.slice(i0, i1)); const maisons = [...new Set(corrs.map(x => x.n))];
+    for (const n of maisons) {
+      if (!cles[n] || !pub.coffre[n]) throw Error('Clé de la maison ' + n + ' absente');
+      const cas = JSON.parse(deUtf8(await aesDec(cles[n], b64d(pub.coffre[n].ct))));
+      appliquer(cas, Object.values(reg).filter(x => x.n === n));
+      pub.coffre[n].ct = b64e(await aesEnc(cles[n], utf8(JSON.stringify(cas))));
+    }
+    const neuf = txt.slice(0, i0) + JSON.stringify(pub) + txt.slice(i1);
+    await gh(jeton, 'contenu.js', { method: 'PUT', body: JSON.stringify({ message: 'Corrections du mode dev : maison' + (maisons.length > 1 ? 's ' : ' ') + maisons.join(', '), content: b64e(utf8(neuf)), sha: fc.sha }) });
+    return maisons;
+  }
+  window.Coffre = { publier, testerJeton, ouvrir, pret: (n) => !!pret[n], dev, devActif, toutLire, fichier };
 })();

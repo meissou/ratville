@@ -449,3 +449,9 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 #devpanel.replie { box-shadow: none; }
 .mu-salle { --mur: #6b1f2a; background: linear-gradient(to top, transparent 0 46px, rgba(0,0,0,.35) 46px 52px, transparent 52px), repeating-linear-gradient(90deg, #8a5a32 0 46px, #7a4c28 46px 92px) bottom / 100% 46px no-repeat, var(--mur) !important; padding-bottom: 80px; }
 .mu-salle.mu-vert { --mur: #24503a; } .mu-salle.mu-violet { --mur: #3e2458; } .mu-salle.mu-bleu { --mur: #1f3a5a; }
+/* mise en ligne des corrections */
+.dv-gh{margin-top:8px;padding:10px;border-radius:8px;background:#fff7e6;border:1px solid #f0c36d;font-size:12.5px;line-height:1.45;color:#3a2a10}
+.dv-gh.ok{background:#e9f8ee;border-color:#7cc99a}
+.dv-gh ol{margin:6px 0 8px 18px;padding:0}.dv-gh li{margin-bottom:4px}
+.dv-gh a{color:#b0306a;font-weight:bold}.dv-gh code{background:#0001;padding:0 3px;border-radius:3px}
+.dv-gh input{width:100%;box-sizing:border-box;padding:7px;margin-bottom:6px;border:1px solid #caa;border-radius:6px;font-family:monospace}
