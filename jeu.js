@@ -205,6 +205,7 @@
   for (let y = 28; y < 38; y++) { place('fence', 49, y, 1, 1, true); place('fence', 61, y, 1, 1, true); }
   rect(solid, 54, 38, 2, 1, 0); objs.splice(objs.findIndex(o => o.type === 'fence' && o.x === 54 && o.y === 38), 1); objs.splice(objs.findIndex(o => o.type === 'fence' && o.x === 55 && o.y === 38), 1);
   place('cherry', 51, 29, 2, 2, true); place('pine', 59, 29, 1, 2, true); place('pond', 56, 34, 3, 2, true); rect(ground, 56, 34, 3, 2, 2);
+  const BOUTEILLE = { x: 57, y: 35 }; things[I(BOUTEILLE.x, BOUTEILLE.y)] = { type: 'bouteille' }; // bouteille à la mer (quête secondaire)
   // Italie
   place('pizza', 50, 44, 2, 2, true); place('fountain', 57, 46, 2, 2, true); place('cherry', 51, 48, 2, 2, true); place('flagIT', 60, 44, 1, 1, true);
   place('yurt', 60, 51, 2, 2, true); for (let j = 51; j < 53; j++) for (let i = 60; i < 62; i++) things[I(i, j)] = { type: 'yurt' };
@@ -706,6 +707,8 @@
     ['bon', '🎟️', 'Profiteuse', 'Utiliser un bon'],
     ['georgie', '🧸', 'Doudou adopté', 'Se faire suivre par Georgie'],
     ['oulan', '⛺', 'Oulan bator mon bébé', 'Trouver la yourte secrète'],
+    ['bouteille', '🍾', 'Bouteille à la mer', 'Repêcher la bouteille et lire son message'],
+    ['paroles', '🎤', 'N\'oublie pas les paroles', 'Retrouver les paroles manquantes au concert'],
     ['code', '🔐', 'Hackeuse', 'Taper un code secret au clavier'],
     ['ratou', '🐀', 'Pot de colle', 'Parler 11 fois à Ratounet'],
     ['emote', '💗', 'Love bombing', 'Envoyer 11 cœurs'],
@@ -968,6 +971,113 @@
     return img;
   }
   $('#lightbox').onclick = () => $('#lightbox').classList.add('hidden');
+  /* ================= PETITES SURPRISES SUR LES LETTRES ================= */
+  // effet: machine | dechiree | encre | buee | constellation. Une fois réussie, la lettre reste normale (save.surprises).
+  function surprise(el, lettre, pg) {
+    const cle = book.n + '-' + book.i; save.surprises = save.surprises || {}; if (save.surprises[cle]) return;
+    const FX = { machine: spMachine, dechiree: spDechiree, encre: (a, b, c) => spFrotter(a, b, c, 'encre'), buee: (a, b, c) => spFrotter(a, b, c, 'buee'), constellation: spConstellation };
+    const fn = FX[pg.effet]; if (!fn) return;
+    const AIDE = { machine: '⌨️ La lettre est en train de s\'écrire…', dechiree: '🧩 Oups, la lettre est déchirée. Clique sur deux morceaux pour les échanger, et recolle-la !', encre: '🕯️ La lettre a l\'air vide… passe la bougie dessus (souris ou doigt) pour faire apparaître l\'encre invisible', buee: '🌫️ La vitre est toute embuée. Frotte avec ta souris (ou ton doigt) pour lire derrière', constellation: '✨ Relie les étoiles dans l\'ordre (1, 2, 3…) pour découvrir la lettre' };
+    el.insertAdjacentHTML('afterbegin', `<div class="sp-aide">${AIDE[pg.effet]} <button class="pbtn" id="sp-pass">⏩ Passer</button></div>`);
+    let fini = false, stop = null;
+    const finir = (msg) => { if (fini) return; fini = true; save.surprises[cle] = 1; persist(); const a = el.querySelector('.sp-aide'); if (a) a.innerHTML = msg || '💗'; };
+    stop = fn(el, lettre, finir);
+    $('#sp-pass').onclick = () => { if (stop) stop(); finir('💗'); };
+  }
+  function spTick(f, g) { if (!AC) return; try { tone(f, AC.currentTime, 0.03, 'square', g || 0.015); } catch (e) {} }
+  function spMachine(el, lettre, finir) {
+    const html = lettre.innerHTML, txt = lettre.innerText; lettre.classList.add('sp-machine'); lettre.innerHTML = '<span class="sp-typed"></span><span class="sp-curseur">▌</span>';
+    const out = lettre.querySelector('.sp-typed'); let i = 0, tm = 0, mort = false;
+    const voisins = 'azertyuiopqsdfghjklmwxcvbn';
+    const fin = () => { if (mort) return; mort = true; clearTimeout(tm); lettre.classList.remove('sp-machine'); lettre.innerHTML = html; finir('⌨️ Tapé à la main, rien que pour toi.'); };
+    const pas = () => {
+      if (mort) return; if (!lettre.isConnected) { mort = true; return; }
+      if (i >= txt.length) { tm = setTimeout(fin, 900); return; }
+      const ch = txt[i];
+      if (/[a-zà-ÿ]/i.test(ch) && Math.random() < 0.025) { // petite faute de frappe, effacée aussitôt
+        const faux = voisins[Math.random() * voisins.length | 0]; out.textContent += faux; spTick(1500, 0.02);
+        tm = setTimeout(() => { if (mort) return; out.textContent = out.textContent.slice(0, -1); spTick(600, 0.02); tm = setTimeout(pas, 220); }, 380); return; }
+      out.textContent += ch; i++; if (ch.trim()) spTick(1700 + Math.random() * 500);
+      const d = /[.!?…]/.test(ch) ? 380 + Math.random() * 500 : ch === '\n' ? 520 : ch === ',' ? 220 : 26 + Math.random() * 40;
+      tm = setTimeout(pas, Math.random() < 0.015 ? d + 900 : d); // et parfois une hésitation
+    };
+    pas(); return fin;
+  }
+  function spDechiree(el, lettre, finir) {
+    const W = lettre.offsetWidth, H = lettre.offsetHeight, CO = 2, RO = 3, w = W / CO, h = H / RO;
+    const zone = document.createElement('div'); zone.className = 'sp-puzzle'; zone.style.height = H + 'px'; zone.style.maxWidth = W + 'px';
+    lettre.before(zone); lettre.style.display = 'none';
+    let ordre = [...Array(CO * RO).keys()]; do { ordre.sort(() => Math.random() - 0.5); } while (ordre.every((v, k) => v === k));
+    const pieces = ordre.map((id, slot) => { const p = document.createElement('div'); p.className = 'sp-piece'; p.dataset.id = id;
+      const c = lettre.cloneNode(true); c.style.display = ''; c.style.width = W + 'px'; c.style.margin = '0'; c.style.left = (-(id % CO) * w) + 'px'; c.style.top = (-Math.floor(id / CO) * h) + 'px'; c.className += ' sp-clone';
+      p.appendChild(c); p.style.width = w + 'px'; p.style.height = h + 'px'; zone.appendChild(p); return p; });
+    let slots = ordre.slice(), choisi = null, fini = false;
+    const placer = () => pieces.forEach((p, k) => { const s = slots.indexOf(+p.dataset.id); const ok = s === +p.dataset.id;
+      p.style.left = (s % CO) * w + 'px'; p.style.top = Math.floor(s / CO) * h + 'px'; p.style.transform = ok ? 'none' : `rotate(${[-4, 3, -2, 5, -3, 2][k % 6]}deg)`; p.classList.toggle('ok', ok); });
+    const fin = () => { if (fini) return; fini = true; zone.remove(); lettre.style.display = ''; lettre.classList.add('sp-scotch'); finir('🧩 Recollée ! (avec un peu de scotch)'); };
+    pieces.forEach(p => p.onclick = () => { if (!choisi) { choisi = p; p.classList.add('choisi'); spTick(900, 0.03); return; }
+      if (choisi === p) { p.classList.remove('choisi'); choisi = null; return; }
+      const a = slots.indexOf(+choisi.dataset.id), b = slots.indexOf(+p.dataset.id); [slots[a], slots[b]] = [slots[b], slots[a]]; choisi.classList.remove('choisi'); choisi = null; spTick(1200, 0.03); placer();
+      if (slots.every((v, k) => v === k)) { sfx('success'); setTimeout(fin, 700); } });
+    placer(); return fin;
+  }
+  function spFrotter(el, lettre, finir, mode) {
+    const wrap = document.createElement('div'); wrap.className = 'sp-frotte sp-' + mode; lettre.before(wrap); wrap.appendChild(lettre);
+    const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = lettre.offsetWidth, H = lettre.offsetHeight;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; wrap.appendChild(cv);
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    if (mode === 'encre') { lettre.classList.add('sp-encre-txt'); g.fillStyle = '#f4ead5'; g.fillRect(0, 0, W, H); g.fillStyle = '#d9c9a8'; for (let y = 37; y < H; y += 38) g.fillRect(0, y, W, 1); }
+    else { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, 'rgba(226,234,240,.95)'); gr.addColorStop(1, 'rgba(204,216,226,.95)'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      for (let k = 0; k < W * H / 900; k++) { g.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.4})`; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, 0.6 + Math.random() * 2.2, 0, 7); g.fill(); } }
+    const flamme = document.createElement('div'); flamme.className = 'sp-bougie'; flamme.textContent = '🕯️'; if (mode === 'encre') wrap.appendChild(flamme);
+    let fini = false, n = 0;
+    const R = mode === 'encre' ? 42 : 34;
+    const frotte = (x, y) => { if (fini) return; const r = cv.getBoundingClientRect(), px = (x - r.left) * W / r.width, py = (y - r.top) * H / r.height;
+      flamme.style.left = px + 'px'; flamme.style.top = py + 'px';
+      g.globalCompositeOperation = 'destination-out'; const rg = g.createRadialGradient(px, py, 0, px, py, R); rg.addColorStop(0, 'rgba(0,0,0,.9)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.beginPath(); g.arc(px, py, R, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
+      if (++n % 25 === 0) { const d = g.getImageData(0, 0, cv.width, cv.height).data; let plein = 0, tot = 0; for (let k = 3; k < d.length; k += 4 * 97) { tot++; if (d[k] > 60) plein++; } if (plein / tot < 0.3) fin(); } };
+    const fin = () => { if (fini) return; fini = true; cv.style.transition = 'opacity 1s'; cv.style.opacity = 0; flamme.remove(); wrap.classList.add('fini'); setTimeout(() => cv.remove(), 1100); finir(mode === 'encre' ? '🕯️ L\'encre est apparue.' : '🌫️ Plus de buée.'); };
+    wrap.addEventListener('pointermove', e => frotte(e.clientX, e.clientY)); wrap.addEventListener('pointerdown', e => frotte(e.clientX, e.clientY));
+    wrap.addEventListener('touchmove', e => { if (!fini) { e.preventDefault(); frotte(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+    return fin;
+  }
+  function spConstellation(el, lettre, finir) {
+    lettre.style.display = 'none'; const box = document.createElement('div'); box.className = 'sp-ciel'; lettre.before(box);
+    const cv = document.createElement('canvas'), W = Math.min(720, el.clientWidth - 20), H = 300, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; box.appendChild(cv); const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const un = (cx) => [[cx - 34, 92], [cx, 60], [cx, 120], [cx, 180], [cx, 240]]; // un « 1 » : le petit trait puis la barre
+    const pts = [...un(W / 2 - 60), ...un(W / 2 + 70)]; const fond = Array.from({ length: 90 }, () => [Math.random() * W, Math.random() * H, Math.random() * 1.4 + 0.3, Math.random() * 6]);
+    let k = 0, fini = false, raf = 0;
+    const dessine = (t) => { if (!cv.isConnected) { cancelAnimationFrame(raf); return; }
+      g.clearRect(0, 0, W, H); fond.forEach(([x, y, r, ph]) => { g.fillStyle = `rgba(255,255,255,${0.35 + 0.35 * Math.sin(t / 700 + ph)})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
+      g.strokeStyle = 'rgba(255,214,120,.9)'; g.lineWidth = 2.5; g.shadowColor = '#ffd678'; g.shadowBlur = 10;
+      for (let q = 1; q < k; q++) { if (q === 5) continue; g.beginPath(); g.moveTo(...pts[q - 1]); g.lineTo(...pts[q]); g.stroke(); }
+      g.shadowBlur = 0;
+      pts.forEach(([x, y], q) => { const fait = q < k, next = q === k; g.fillStyle = fait ? '#ffe39a' : '#fff'; g.beginPath(); g.arc(x, y, fait ? 5 : next ? 4.5 + Math.sin(t / 200) : 3.5, 0, 7); g.fill();
+        if (!fait) { g.fillStyle = next ? '#ffd678' : 'rgba(255,255,255,.55)'; g.font = '11px system-ui'; g.fillText(q + 1, x + 8, y - 6); } });
+      if (fini) { g.fillStyle = '#ffe39a'; g.font = '22px Caveat, cursive'; g.textAlign = 'center'; g.fillText('notre chiffre ✨', W / 2, H - 14); g.textAlign = 'left'; }
+      raf = requestAnimationFrame(dessine); };
+    raf = requestAnimationFrame(dessine);
+    const fin = () => { if (fini && !box.isConnected) return; fini = true; setTimeout(() => { box.classList.add('fini'); lettre.style.display = ''; finir('✨ 11 · 11 · 11'); }, 1400); };
+    cv.addEventListener('pointerdown', e => { if (fini) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+      const [px, py] = pts[k]; if (Math.hypot(px - x, py - y) < 24) { k++; spTick(800 + k * 90, 0.03); if (k >= pts.length) { sfx('success'); fin(); } } else spTick(200, 0.02); });
+    return () => { fini = true; box.remove(); lettre.style.display = ''; };
+  }
+  /* ---- le téléphone qui sonne (maison 24) ---- */
+  function telephone(el, pg) {
+    el.insertAdjacentHTML('beforeend', `<div class="sp-tel sonne"><div class="sp-tel-ecran"><div class="sp-tel-av">💗</div><div class="sp-tel-nom">${esc(C.auteur)}</div><div class="sp-tel-etat">Appel entrant…</div></div>
+      <div class="sp-tel-btns"><button class="sp-tel-ok" id="tel-ok">📞</button></div></div>`);
+    const tel = el.querySelector('.sp-tel'), etat = tel.querySelector('.sp-tel-etat'); let son = null, ring = 0, t0 = 0, horloge = 0;
+    const sonner = () => { if (!tel.isConnected) { clearInterval(ring); if (son) son.pause(); clearInterval(horloge); return; } if (AC && tel.classList.contains('sonne')) { const t = AC.currentTime; [0, 0.18, 0.36, 0.54].forEach(d => { tone(880, t + d, 0.12, 'sine', 0.05); tone(1320, t + d + 0.06, 0.08, 'sine', 0.03); }); } };
+    sonner(); ring = setInterval(sonner, 2200);
+    const raccroche = () => { if (son) son.pause(); clearInterval(horloge); tel.className = 'sp-tel fini'; etat.textContent = 'Appel terminé'; setBgm(true); tel.querySelector('.sp-tel-btns').innerHTML = '<button class="pbtn" id="tel-re">↻ Réécouter</button>'; $('#tel-re').onclick = () => decroche(); };
+    const decroche = () => { clearInterval(ring); tel.className = 'sp-tel encours'; etat.textContent = 'Connexion…'; setBgm(false);
+      tel.querySelector('.sp-tel-btns').innerHTML = '<button class="sp-tel-non" id="tel-non">📞</button>'; $('#tel-non').onclick = raccroche;
+      (pg.src ? Promise.resolve(pg.src) : Promise.reject(Error('vide'))).then(u => { if (!tel.isConnected) return; son = new Audio(u); son.volume = 1; son.play().catch(() => {}); t0 = Date.now(); son.onended = raccroche;
+        horloge = setInterval(() => { if (!tel.isConnected) { son.pause(); clearInterval(horloge); return; } const s = (Date.now() - t0) / 1000 | 0; etat.textContent = `En ligne · ${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; }, 250); },
+        () => { etat.textContent = verrou(pg.src) ? `🔒 Le message se débloque ${DATE1}` : 'Messagerie indisponible'; }); };
+    $('#tel-ok').onclick = decroche;
+  }
   /* lettre dans le noir : la souris (ou le doigt) est une lampe torche */
   function lampeTorche(el, lettre, cle) {
     save.lumiere = save.lumiere || {}; if (save.lumiere[cle]) return;
@@ -989,7 +1099,9 @@
       if (pg.titre) el.insertAdjacentHTML('beforeend', `<div class="ptitle">${esc(pg.titre)}</div>`);
       el.insertAdjacentHTML('beforeend', `<div class="lettre">${fmtText(pg.texte || '')}${pg.signature ? `<div class="sig">${esc(pg.signature)}</div>` : ''}</div>`);
       if (pg.noir) lampeTorche(el, el.querySelector('.lettre'), book.n + '-' + book.i);
+      else if (pg.effet) surprise(el, el.querySelector('.lettre'), pg);
     },
+    telephone(el, pg) { if (pg.titre) el.insertAdjacentHTML('beforeend', `<div class="ptitle">${esc(pg.titre)}</div>`); telephone(el, pg); },
     photos(el, pg) {
       if (pg.titre) el.insertAdjacentHTML('beforeend', `<div class="ptitle">${esc(pg.titre)}</div>`);
       const wrap = document.createElement('div'); wrap.className = 'photos'; el.appendChild(wrap);
@@ -1170,6 +1282,8 @@
       ['👜', 'Où est Isabella ?', 'Retrouver la maman de Mélina quelque part dans Ratville', !!save.talked['trouve-isabella']],
       ['🩼', 'Où est Cricrou ?', 'Retrouver Cricrou (elle ne va pas bien vite…)', !!save.talked['trouve-cricrou']],
       ['😡', 'Je note', 'Dire oui à Ethan au club (attention à l\'alarme…)', !!save.ethanOui],
+      ['🍾', 'Bouteille à la mer', 'Une bouteille flotte quelque part sur l\'eau… avec un message dedans ?', !!save.bouteille],
+      ['🎤', 'N\'oublie pas les paroles', 'Au concert de Billie, ne pas rater les paroles quand la musique s\'arrête', !!save.parolesOk],
       ['💸', 'Le billet perdu', 'Trouver un billet tombé par terre quelque part dans Ratville', !!save.billet],
       ['🧸', 'Doudou adopté', 'Se faire suivre par Georgie', A('georgie')],
       ['🍎', 'Cueilleuse pro', 'Cueillir 11 fruits', A('cueilleuse'), Math.min(tot, 11) + '/11'],
@@ -1193,6 +1307,7 @@
     const n = owner[I(x, y)]; if (n) { openHouse(n); return; }
     const th = things[I(x, y)]; if (th && th.type === 'sign') { sfx('blip'); say(th.s.txt()); return; }
     if (th && th.type === 'fruit') { pickFruit(th.fr); return; }
+    if (th && th.type === 'bouteille') { bouteille(); return; }
     if (th && th.b) { entrerBldg(th.b.id); return; }
     if (th && th.type === 'bouffe') { standBouffe(th.k); return; }
     if (th && th.type === 'yurt') { sfx('success'); ach('oulan'); say(['⛺ Une yourte… en plein Ratville ?!', 'Sur la porte, un petit mot : « Oulan bator mon bébé, Oulan bator. »', 'À l\'intérieur il y a un ticket : BON POUR UN VOYAGE EN MONGOLIE (un jour, promis). Et un Candy up. Avec un C.', 'Tu as trouvé le coin le plus secret de Ratville 🐀✨']); return; }
@@ -1309,6 +1424,7 @@
     if (n) { goToHouse(n); return; }
     const np = npcAt(tx, ty), th = things[I(tx, ty)];
     if (th && th.b) { walkTo(th.b.front.x, th.b.front.y, () => { P.dir = 'up'; entrerBldg(th.b.id); }); return; }
+    if (th && th.type === 'bouteille') { walkTo(BOUTEILLE.x, BOUTEILLE.y + 1, () => { P.dir = 'up'; bouteille(); }); return; }
     if (np || th) {
       const adj = Object.entries(DIRS).map(([d, [dx, dy]]) => ({ x: tx - dx, y: ty - dy, d })).filter(a => walkable(a.x, a.y) || (a.x === P.x && a.y === P.y));
       let best = null, bl = 1e9; for (const a of adj) { const p = bfs(P.x, P.y, a.x, a.y); if (p && p.length < bl) { bl = p.length; best = a; } }
@@ -1382,7 +1498,7 @@
     if (uiBusy() || P.moving) { el.classList.add('hidden'); return; }
     const { x, y } = facing(); let txt = '';
     if (inMap(x, y)) { const n = owner[I(x, y)]; if (n) txt = `Espace : ${isUnlocked(n) ? 'entrer dans la maison ' + n : 'frapper à la porte ' + n}`;
-      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : entrer dans la yourte ?!', sign: 'Espace : lire le panneau', concert: 'Espace : entrer au concert 🎤', club: 'Espace : entrer au 22h36 🪩', cinema: 'Espace : entrer au cinéma 🎬', cheval: 'Espace : jouer à la course de chevaux 🏇', carabine: 'Espace : jouer à la carabine 🎯', bouffe: 'Espace : acheter un truc 🍭', danse: 'Espace : entrer dans la maison de la danse 💃', musee: 'Espace : entrer au musée 🏛️' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
+      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : entrer dans la yourte ?!', sign: 'Espace : lire le panneau', concert: 'Espace : entrer au concert 🎤', club: 'Espace : entrer au 22h36 🪩', cinema: 'Espace : entrer au cinéma 🎬', cheval: 'Espace : jouer à la course de chevaux 🏇', carabine: 'Espace : jouer à la carabine 🎯', bouffe: 'Espace : acheter un truc 🍭', danse: 'Espace : entrer dans la maison de la danse 💃', musee: 'Espace : entrer au musée 🏛️', bouteille: save.bouteille ? 'Espace : relire le message de la bouteille 🍾' : 'Espace : repêcher la bouteille 🍾' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
     el.textContent = txt; el.classList.toggle('hidden', !txt);
   }
 
@@ -1415,6 +1531,8 @@
       else { pattern(ctx, ['.x.x.', 'xxxxx', '.xxx.', '..x..'], fl.x - 1, fl.y - 1, { x: fl.c }, 1); }
     }
     // 🎆 cachés
+    { const bx = BOUTEILLE.x * T + 4, by = BOUTEILLE.y * T + 5 + Math.sin(t / 500) * 1.5, tl = Math.sin(t / 700) > 0 ? 1 : 0; // la bouteille flotte
+      if (!save.bouteille) { f(ctx, bx - 2, by + 8, 12, 2, 'rgba(255,255,255,.55)'); f(ctx, bx, by + 2 + tl, 8, 5, '#3f9a6a'); f(ctx, bx + 1, by + 3 + tl, 6, 3, '#6fd0a0'); f(ctx, bx + 2, by + 3 + tl, 3, 2, '#f3e2b0'); f(ctx, bx + 8, by + 3 + tl, 2, 3, '#2f7a50'); f(ctx, bx + 10, by + 3 + tl, 2, 3, '#a86a3a'); if ((t / 300 | 0) % 9 === 0) f(ctx, bx + 3, by + 1, 1, 1, '#fff'); } }
     if (BILLET && !save.billet) { const bx = BILLET.x * T + 3, by = BILLET.y * T + 6, w = Math.sin(t / 400) > 0.6 ? 1 : 0; f(ctx, bx, by + w, 10, 5, '#2f7a3a'); f(ctx, bx + 1, by + 1 + w, 8, 3, '#7fc48a'); f(ctx, bx + 4, by + 2 + w, 2, 1, '#2f7a3a'); if ((t / 250 | 0) % 8 === 0) f(ctx, bx + 9, by - 1, 1, 1, '#fff'); }
     FEUX.forEach((fe, k) => { if (save.feux.includes(k)) return; const ph = (t / 300 + k) % 6; if (ph > 2.5 && !(DEV.on && DEV.voirFeux)) return; const cx = fe.x * T + 8, cy = fe.y * T + 8, col = ['#ff5a8a', '#ffd65a', '#5ad1ff', '#b98aff'][k % 4], r = DEV.on && DEV.voirFeux ? 4 : 1 + (ph % 2.5);
       for (let a = 0; a < 8; a++) f(ctx, cx + Math.cos(a * 0.785) * r, cy + Math.sin(a * 0.785) * r, 1, 1, col); f(ctx, cx, cy, 1, 1, '#fff'); });
@@ -1596,7 +1714,7 @@
     for (const k of Object.keys(save.bons)) if (k.startsWith(n + '-')) delete save.bons[k];
     save.sac = save.sac.filter(x => x.n !== n); persist();
   }
-  const PG_ICON = { lettre: '✉️', photos: '📷', musique: '🎵', bon: '🎟️', quiz: '❓', jeu: '🎮', gateau: '🎂', video: '🎬', generique: '🎞️', carte: '🃏' };
+  const PG_ICON = { telephone: '📞', lettre: '✉️', photos: '📷', musique: '🎵', bon: '🎟️', quiz: '❓', jeu: '🎮', gateau: '🎂', video: '🎬', generique: '🎞️', carte: '🃏' };
   let devTab = 'temps';
   function devReplier(replier) { DEV.panel = !replier; devPersist(); const p = $('#devpanel'); p.classList.remove('hidden'); p.classList.toggle('replie', replier); const b = $('#dv-pli'); if (b) b.textContent = replier ? '🛠️ Ouvrir' : '▴ Replier'; }
   function buildDev() {
@@ -1796,6 +1914,19 @@
     return out;
   })();
   const BILLET = (() => { for (const [x, y] of [[93, 53], [47, 54], [94, 27], [2, 30], [60, 54]]) if (inMap(x, y) && !solid[I(x, y)] && !owner[I(x, y)] && !things[I(x, y)] && ground[I(x, y)] !== 2 && !FEUX.some(fe => fe.x === x && fe.y === y)) return { x, y }; return null; })();
+  function bouteille() {
+    const B = C.bouteille; if (!B) return; for (const x of Object.values(CORR)) if (x.n === 'bouteille') cheminSet(B, x.champ, x.apres);
+    const premiere = !save.bouteille; if (premiere) { save.bouteille = Date.now(); ach('bouteille'); persist(); sfx('success'); }
+    const ed = DEV.on && !DEV.melina, sig = String(B.signature || '').replace(/\{auteur\}/g, C.auteur);
+    openModal(`<div class="bt-mer"><div class="bt-bouteille">🍾</div><div class="bt-papier"><div class="lettre">${fmtText(B.message || '')}${sig ? `<div class="sig">${esc(sig)}</div>` : ''}</div></div>
+      <div class="row" style="margin-top:14px">${ed ? '<button class="pbtn" id="bt-ed">✏️ Modifier le message</button>' : ''}<button class="pbtn pink" id="bt-x">Remettre à l'eau</button></div></div>`);
+    $('#bt-x').onclick = () => { closeModal(); if (premiere) toast('🔎 Quête réussie : bouteille à la mer 🍾', 4000); };
+    if (ed) $('#bt-ed').onclick = () => { $('.bt-papier').innerHTML = `<label class="ed-l"><span>Message</span><textarea id="bt-m" rows="7">${esc(B.message || '')}</textarea></label><label class="ed-l"><span>Signature ({auteur} = ton prénom)</span><input id="bt-s" value="${esc(B.signature || '')}"></label><button class="pbtn green" id="bt-ok">💾 Enregistrer</button>`;
+      $('.bt-papier').querySelectorAll('input,textarea').forEach(x => ['keydown', 'keyup'].forEach(ev => x.addEventListener(ev, e => e.stopPropagation())));
+      $('#bt-ok').onclick = () => { [['message', '#bt-m'], ['signature', '#bt-s']].forEach(([c, id]) => { const avant = B[c] || '', apres = $(id).value; if (apres === avant) return; const k = 'bouteille|-1|' + c;
+        CORR[k] = { n: 'bouteille', i: -1, champ: c, avant: CORR[k] ? CORR[k].avant : avant, apres, t: Date.now() }; if (CORR[k].avant === apres) delete CORR[k]; B[c] = apres; });
+        corrSave(); toast('✅ Message modifié (ce navigateur). Pour Mélina : 🛠️ → « 🚀 Mettre en ligne ».', 4500); if ($('#devpanel') && DEV.on) buildDev(); bouteille(); }; };
+  }
   function checkBillet() {
     if (!BILLET || save.billet || P.x !== BILLET.x || P.y !== BILLET.y) return;
     save.billet = Date.now(); persist(); sfx('success'); bubbles.push({ who: P, e: '💸', t: 90 });
@@ -1922,6 +2053,77 @@
 
   /* ================= SCÈNES : CONCERT & BOÎTE DE NUIT ================= */
   const scCv = $('#scene-cv'), sc = scCv.getContext('2d'); const SW = 256, SH = 144; scCv.width = SW; scCv.height = SH;
+  /* ================= PAROLES DU CONCERT + « N'OUBLIE PAS LES PAROLES » ================= */
+  function parolesDe(id) {
+    const base = C.paroles ? Promise.resolve(C.paroles) : (COF && COF.paroles ? COF.paroles() : Promise.resolve(null));
+    return base.then(o => { o = o ? JSON.parse(JSON.stringify(o)) : {};
+      for (const x of Object.values(CORR)) if (x.n === 'paroles') { const r = x.champ.split('.')[0]; o[r] = o[r] || {}; try { cheminSet(o, x.champ, JSON.parse(x.apres)); } catch (e) {} }
+      return o[id] || null; }).catch(() => null);
+  }
+  function concertParoles(id) {
+    parolesDe(id).then(P => { if (!P || !scene || scene.id !== 'concert' || !P.lignes || !P.lignes.length) return; scene.par = P;
+      const dev = DEV.on && !DEV.melina;
+      if (dev) { scene.add('🎤 Caler les paroles', () => calerParoles(P, id)); if (P.t && P.t.length === P.lignes.length) scene.add('🎯 Tester l\'arrêt', () => { if (!scAudio) return; scene.test = true; scene.trouve = false; scene.rate = false; scAudio.currentTime = Math.max(0, P.t[P.trou] - 10); scAudio.play().catch(() => {}); }); }
+      if (!(P.t && P.t.length === P.lignes.length)) { if (dev) toast('🎤 Les paroles ne sont pas encore calées sur la musique : clique « 🎤 Caler les paroles » (seulement toi le vois).', 6000); return; }
+      lancerPanneau(P);
+    });
+  }
+  function lancerPanneau(P) {
+    let box = $('#sc-paroles'); if (!box) { box = document.createElement('div'); box.id = 'sc-paroles'; $('#scene').appendChild(box); }
+    box.classList.remove('hidden'); let dernier = -2, bloque = false;
+    const cache = (k) => k === P.trou && !save.parolesOk && !scene.trouve;
+    const rendu = (cur) => { const a = Math.max(0, cur - 3), b = Math.min(P.lignes.length, cur + 5);
+      box.innerHTML = `<div class="scp-titre">🎤 Paroles</div>` + P.lignes.slice(a, b).map((l, j) => { const k = a + j; return `<div class="scp-l ${k === cur ? 'on' : k < cur ? 'passe' : ''}">${cache(k) ? `<span class="scp-trou">${P.lignes[k].split(/\s+/).map(() => '____').join(' ')}</span>` : esc(l)}</div>`; }).join(''); };
+    clearInterval(scene.parT);
+    scene.parT = setInterval(() => {
+      if (!scene || scene.id !== 'concert' || !scAudio) { clearInterval(scene && scene.parT); return; }
+      if (scene.cal) return;
+      const ct = scAudio.currentTime; let cur = -1; for (let k = 0; k < P.t.length; k++) if (P.t[k] <= ct) cur = k;
+      if (cur !== dernier) { dernier = cur; rendu(Math.max(cur, 0)); }
+      if (scene.rate) return;
+      const jeu = (!save.parolesOk || scene.test) && !scene.trouve;
+      if (jeu && !bloque && $('#modal').classList.contains('hidden') && ct >= P.t[P.trou] - 0.25 && ct < P.t[P.trou] + 1.5) { bloque = true; scAudio.pause(); quizParoles(P, () => { bloque = false; dernier = -2; }); }
+    }, 100);
+  }
+  function quizParoles(P, apres) {
+    const rep = P.lignes[P.trou], nb = rep.split(/\s+/).filter(Boolean).length;
+    let q = $('#sc-quiz'); if (!q) { q = document.createElement('div'); q.id = 'sc-quiz'; $('#scene').appendChild(q); }
+    q.innerHTML = `<div class="scq-box"><div class="scq-t">🎤 N'oublie pas les paroles !</div><div class="scq-av">${esc(P.lignes[P.trou - 1] || '')}</div>
+      <div class="scq-mots">${Array.from({ length: nb }, () => '<span></span>').join('')}</div><div class="scq-nb">${nb} mots</div>
+      <input id="scq-in" autocomplete="off" placeholder="Tape la suite…"><div class="row"><button class="pbtn pink" id="scq-ok">Valider</button></div><div id="scq-msg"></div></div>`;
+    q.classList.remove('hidden'); const inp = $('#scq-in'); inp.focus();
+    inp.addEventListener('input', () => { const n = inp.value.trim().split(/\s+/).filter(Boolean).length; q.querySelectorAll('.scq-mots span').forEach((s, k) => s.classList.toggle('on', k < n)); });
+    ['keydown', 'keyup'].forEach(ev => inp.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') $('#scq-ok').click(); }));
+    $('#scq-ok').onclick = () => {
+      const a = normMu(inp.value), b = normMu(rep);
+      if (a && (a === b || lev(a, b) <= Math.max(1, Math.floor(b.length / 12)))) { sfx('success'); scene.trouve = true; const prem = !save.parolesOk && !scene.test; if (!scene.test) { save.parolesOk = Date.now(); ach('paroles'); persist(); } scene.test = false;
+        q.innerHTML = `<div class="scq-box ok"><div class="scq-t">🎉 Bravo !</div><div class="scq-av">${esc(rep)}</div></div>`;
+        setTimeout(() => { q.classList.add('hidden'); scAudio.play().catch(() => {}); apres(); if (prem) toast('🔎 Quête réussie : N\'oublie pas les paroles 🎤', 4000); }, 1600); }
+      else { sfx('error'); scene.test = false; scene.rate = true;
+        q.innerHTML = `<div class="scq-box rate"><div class="scq-t">😶 Raté…</div><div class="scq-av">La musique s'est arrêtée. Ressors et reviens au concert pour retenter ta chance depuis le début.</div><div class="row"><button class="pbtn" id="scq-x">D'accord</button></div></div>`;
+        $('#scq-x').onclick = () => q.classList.add('hidden'); }
+    };
+  }
+  function calerParoles(P, id) {
+    if (!scAudio) { toast('🎵 La chanson n\'est pas chargée, impossible de caler.'); return; }
+    scene.cal = true; const N = P.lignes.length; let k = 0, times = [];
+    let o = $('#sc-cal'); if (!o) { o = document.createElement('div'); o.id = 'sc-cal'; $('#scene').appendChild(o); }
+    const aff = () => { o.innerHTML = `<div class="scc-box"><b>🎤 Caler les paroles (${k}/${N})</b>
+      <p>Clique « Démarrer », puis appuie sur <kbd>Espace</kbd> (ou le gros bouton) <b>pile au moment où chaque ligne commence</b> à être chantée.</p>
+      <div class="scc-prev">${esc(P.lignes[k - 1] || '…')}</div><div class="scc-next">${k < N ? esc(P.lignes[k]) : '✅ Toutes les lignes sont calées'}</div>
+      <div class="row"><button class="pbtn" id="scc-go">▶️ ${k ? 'Recommencer' : 'Démarrer'}</button><button class="pbtn pink" id="scc-tap" ${k >= N ? 'disabled' : ''}>⏎ Ligne suivante</button><button class="pbtn" id="scc-back" ${k ? '' : 'disabled'}>↩️ Annuler la dernière</button></div>
+      <div class="row"><button class="pbtn green" id="scc-ok" ${k >= N ? '' : 'disabled'}>💾 Enregistrer</button><button class="pbtn" id="scc-x">✕ Fermer</button></div></div>`;
+      $('#scc-go').onclick = () => { k = 0; times = []; scAudio.loop = false; scAudio.currentTime = 0; scAudio.play().catch(() => {}); aff(); };
+      $('#scc-tap').onclick = tap; $('#scc-back').onclick = () => { if (k) { k--; times.pop(); aff(); } };
+      $('#scc-x').onclick = fermer;
+      $('#scc-ok').onclick = () => { const key = 'paroles|-1|' + id + '.t'; CORR[key] = { n: 'paroles', i: -1, champ: id + '.t', avant: '', apres: JSON.stringify(times.map(x => Math.round(x * 100) / 100)), t: Date.now() }; corrSave();
+        P.t = times.slice(); toast('✅ Paroles calées (ce navigateur). Teste avec « 🎯 Tester l\'arrêt », puis 🛠️ → « 🚀 Mettre en ligne ».', 6500); if ($('#devpanel') && DEV.on) buildDev(); fermer(); lancerPanneau(P); }; };
+    const tap = () => { if (k >= N) return; times[k] = scAudio.currentTime; k++; aff(); };
+    const clavier = (e) => { if (!scene || !scene.cal) return; if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); tap(); } };
+    window.addEventListener('keydown', clavier, true);
+    const fermer = () => { scene.cal = false; scAudio.loop = true; window.removeEventListener('keydown', clavier, true); o.remove(); };
+    aff();
+  }
   let scene = null, scRAF = 0, scAudio = null, clubTimer = 0;
   const CROWD = Array.from({ length: 140 }, (_, k) => ({ x: (k * 73.3) % SW, y: 96 + ((k * 37) % 48), ph: k * 0.7, arm: k % 3 === 0, tel: k % 5 === 0 }));
   function openScene(id) {
@@ -1933,7 +2135,7 @@
       ach('concert'); const art = (C.concert && C.concert.artiste) || 'Billie Eilish';
       $('#scene-title').textContent = `🖤 ${art} · live à Ratville`;
       const pi = (C.bandeSon || []).find(x => x.id === (C.concert && C.concert.chanson));
-      if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'concert') return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); $('#scene-msg').textContent = `🎵 ${pi.titre} · ${pi.artiste}`; } else $('#scene-msg').textContent = verrou(pi.src) ? `🔒 ${pi.titre} · la vraie chanson se débloque ${DATE1}` : DEV.on ? `🎵 ajoute ${pi.src} pour entendre ${pi.titre}` : `🎵 ${pi.titre} (le son arrive bientôt)`; });
+      if (pi && pi.src) fichierDispo(pi.src).then(u => { if (!scene || scene.id !== 'concert') return; if (u) { scAudio = new Audio(u); scAudio.volume = Math.max(0.15, R().mus / 100); scAudio.loop = true; scAudio.play().catch(() => {}); $('#scene-msg').textContent = `🎵 ${pi.titre} · ${pi.artiste}`; concertParoles(pi.id); } else $('#scene-msg').textContent = verrou(pi.src) ? `🔒 ${pi.titre} · la vraie chanson se débloque ${DATE1}` : DEV.on ? `🎵 ajoute ${pi.src} pour entendre ${pi.titre}` : `🎵 ${pi.titre} (le son arrive bientôt)`; });
       add('📸 Photo souvenir', photoScene, 'pink'); add('🚪 Sortir', closeScene);
       say([`Tu entres dans la salle. Des milliers de lumières de téléphones. Et sur scène… ${art} 🖤`, `Quelqu'un te glisse : « C'est ${C.auteur} qui t'a eu la place. Évidemment. »`], () => { if (!save.cartes['tequieromucho']) trouverCarte('tequieromucho', ['…tiens ? Sous ton siège, quelque chose brille. Une carte Pokémon ?!']); });
     } else if (id === 'danse') {
@@ -2145,6 +2347,7 @@
   function closeScene() {
     if (scene && scene.ba) clearTimeout(scene.ba.timer); $('#scene-sub') && $('#scene-sub').classList.add('hidden'); $('#scene-poster') && $('#scene-poster').classList.add('hidden'); $('#scene-btns').classList.remove('hidden');
     if (baStop) baStop(); afficheLobby(false);
+    if (scene && scene.parT) clearInterval(scene.parT); ['#sc-paroles', '#sc-quiz', '#sc-cal'].forEach(q => { const e = $(q); if (e) e.remove(); });
     if (!scene) return; scene = null; cancelAnimationFrame(scRAF); if (scAudio) { scAudio.pause(); scAudio = null; } clubMusic(false);
     $('#scene').classList.add('hidden'); setBgm(true); if (dlg) { dlg = null; $('#dialog').classList.add('hidden'); }
   }

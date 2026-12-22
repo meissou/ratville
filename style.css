@@ -619,3 +619,70 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 .noir-nuit { --x: -999px; --y: -999px; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle 110px at var(--x) var(--y), rgba(255,220,140,.18), transparent 70%), #07060d;
   -webkit-mask-image: radial-gradient(circle 95px at var(--x) var(--y), transparent 0 45%, rgba(0,0,0,.55) 70%, #000 100%); mask-image: radial-gradient(circle 95px at var(--x) var(--y), transparent 0 45%, rgba(0,0,0,.55) 70%, #000 100%); transition: opacity 1.2s; }
 .noir-wrap.allume .noir-nuit { opacity: 0; }
+
+/* ================= SURPRISES DES LETTRES ================= */
+.sp-aide { text-align: center; font: 14px/1.4 system-ui, sans-serif; color: #5a4a6a; margin: 0 auto 12px; max-width: 640px; display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.sp-aide .pbtn { font-size: 8px; padding: 6px 8px; }
+/* machine à écrire */
+.lettre.sp-machine { font-family: 'Courier New', Courier, monospace; font-size: 19px; line-height: 38px; }
+.sp-curseur { animation: spBlink .8s steps(1) infinite; color: #7a2e3a; } @keyframes spBlink { 50% { opacity: 0; } }
+/* lettre déchirée */
+.sp-puzzle { position: relative; margin: 0 auto; width: 100%; }
+.sp-piece { position: absolute; overflow: hidden; cursor: pointer; transition: left .35s, top .35s, transform .35s, box-shadow .2s; box-shadow: 0 4px 10px rgba(0,0,0,.25); border-radius: 2px; }
+.sp-piece .sp-clone { position: absolute; pointer-events: none; }
+.sp-piece.choisi { box-shadow: 0 0 0 4px #e2588f, 0 8px 16px rgba(0,0,0,.3); z-index: 3; }
+.sp-piece.ok { box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+.lettre.sp-scotch { position: relative; }
+.lettre.sp-scotch::before, .lettre.sp-scotch::after { content: ''; position: absolute; width: 90px; height: 24px; background: rgba(255,245,200,.7); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.lettre.sp-scotch::before { left: 46%; top: 30%; transform: rotate(-8deg); } .lettre.sp-scotch::after { left: 20%; top: 64%; transform: rotate(6deg); }
+/* encre invisible + buée */
+.sp-frotte { position: relative; max-width: 780px; margin: 0 auto; touch-action: none; cursor: crosshair; }
+.sp-frotte.fini { touch-action: auto; cursor: auto; }
+.sp-frotte canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.sp-encre { cursor: none; } .sp-encre.fini { cursor: auto; }
+.lettre.sp-encre-txt { color: #7a3d12; }
+.sp-bougie { position: absolute; left: -99px; top: 0; font-size: 34px; transform: translate(-50%, -85%); pointer-events: none; filter: drop-shadow(0 0 12px rgba(255,190,90,.9)); z-index: 2; }
+.sp-buee { border: 12px solid #e8e2d6; border-radius: 6px; box-shadow: inset 0 0 0 2px #cfc6b5, 0 6px 14px rgba(0,0,0,.2); }
+.sp-buee .lettre { background: linear-gradient(#cfe6f5, #eaf4fb); }
+/* constellation */
+.sp-ciel { margin: 0 auto 14px; width: fit-content; border-radius: 14px; overflow: hidden; background: radial-gradient(ellipse at 50% 0, #263a6a, #0b1026 70%); box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: opacity 1s, max-height 1s; max-height: 320px; }
+.sp-ciel canvas { display: block; cursor: pointer; touch-action: none; }
+.sp-ciel.fini { max-height: 0; opacity: 0; margin: 0 auto; }
+/* téléphone */
+.sp-tel { width: 250px; margin: 10px auto; padding: 22px 18px 26px; border-radius: 36px; background: linear-gradient(160deg, #2b2440, #120f1d); box-shadow: 0 0 0 3px #3a3350, 0 18px 40px rgba(0,0,0,.45); color: #fff; text-align: center; font-family: system-ui, sans-serif; }
+.sp-tel.sonne { animation: spVibre 1.1s infinite; } @keyframes spVibre { 0%, 40%, 100% { transform: none; } 5%, 15%, 25%, 35% { transform: rotate(-2deg) translateX(-2px); } 10%, 20%, 30% { transform: rotate(2deg) translateX(2px); } }
+.sp-tel-ecran { padding: 30px 0 34px; }
+.sp-tel-av { width: 92px; height: 92px; margin: 0 auto 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb3cf, #e2588f); display: flex; align-items: center; justify-content: center; font-size: 42px; box-shadow: 0 0 0 6px rgba(226,88,143,.25); }
+.sp-tel.sonne .sp-tel-av { animation: spOnde 1.4s infinite; } @keyframes spOnde { 50% { box-shadow: 0 0 0 16px rgba(226,88,143,.08); } }
+.sp-tel-nom { font-size: 24px; font-weight: 600; } .sp-tel-etat { margin-top: 6px; color: #b9b0cf; font-size: 14px; }
+.sp-tel-btns { display: flex; justify-content: center; }
+.sp-tel-ok, .sp-tel-non { width: 66px; height: 66px; border-radius: 50%; border: 0; font-size: 28px; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,.35); }
+.sp-tel-ok { background: #34c759; animation: spOnde 1.4s infinite; } .sp-tel-non { background: #ff3b30; transform: rotate(135deg); }
+.sp-tel.encours .sp-tel-av::after { content: ''; }
+/* bouteille à la mer */
+.bt-mer { text-align: center; }
+.bt-bouteille { font-size: 46px; animation: btFlotte 2.4s ease-in-out infinite; } @keyframes btFlotte { 50% { transform: translateY(-6px) rotate(8deg); } }
+.bt-papier { margin-top: 10px; padding: 18px; background: #efe0bd; border-radius: 6px; box-shadow: inset 0 0 30px rgba(120,80,30,.35), 0 6px 14px rgba(0,0,0,.2); text-align: left; transform: rotate(-.6deg); }
+.bt-papier .lettre { background: none; font-size: 25px; }
+/* paroles du concert */
+#sc-paroles { position: absolute; left: 14px; top: 56px; width: min(300px, 32vw); padding: 12px 14px; border-radius: 14px; background: rgba(8,6,16,.62); backdrop-filter: blur(4px); color: #fff; font: 15px/1.35 system-ui, sans-serif; z-index: 6; pointer-events: none; }
+.scp-titre { font: 8px 'Press Start 2P', monospace; color: #9fe870; margin-bottom: 8px; }
+.scp-l { opacity: .45; margin: 5px 0; transition: opacity .3s, transform .3s; } .scp-l.passe { opacity: .25; }
+.scp-l.on { opacity: 1; font-weight: 700; color: #b6ff8a; transform: translateX(4px); }
+.scp-trou { letter-spacing: 1px; color: #ffd65a; }
+#sc-quiz { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); z-index: 8; }
+#sc-quiz.hidden, #sc-paroles.hidden { display: none; }
+.scq-box { width: min(460px, 90vw); padding: 22px; border-radius: 18px; background: linear-gradient(160deg, #1d1a33, #0e0c1a); color: #fff; text-align: center; box-shadow: 0 0 0 3px #9fe870, 0 20px 50px rgba(0,0,0,.6); font-family: system-ui, sans-serif; }
+.scq-box.secoue { animation: spVibre .5s; } .scq-box.ok { box-shadow: 0 0 0 3px #ffd65a, 0 20px 50px rgba(0,0,0,.6); } .scq-box.rate { box-shadow: 0 0 0 3px #ff6b6b, 0 20px 50px rgba(0,0,0,.6); }
+.scq-t { font: 12px 'Press Start 2P', monospace; color: #9fe870; margin-bottom: 12px; }
+.scq-av { font-style: italic; color: #d8d0ee; margin-bottom: 12px; }
+.scq-mots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 6px; }
+.scq-mots span { width: 30px; height: 6px; border-radius: 3px; background: #3a3456; } .scq-mots span.on { background: #9fe870; }
+.scq-nb { font-size: 13px; color: #b9b0cf; margin-bottom: 12px; }
+#scq-in { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 2px solid #3a3456; background: #fff; font: 16px system-ui, sans-serif; margin-bottom: 12px; }
+#scq-msg { margin-top: 10px; color: #ffb0b0; font-size: 14px; }
+#sc-cal { position: absolute; right: 14px; top: 56px; z-index: 9; }
+.scc-box { width: min(380px, 44vw); padding: 14px; border-radius: 14px; background: #fffdf7; color: #2b2234; font: 13px/1.4 system-ui, sans-serif; box-shadow: 0 0 0 3px #3a3a52, 0 12px 30px rgba(0,0,0,.5); }
+.scc-box .pbtn { font-size: 8px; padding: 7px 8px; margin: 3px; }
+.scc-prev { color: #999; font-size: 12px; margin-top: 6px; } .scc-next { font-weight: 700; font-size: 16px; color: #c2185b; margin: 4px 0 8px; }
+.scc-box kbd { background: #eee; border: 1px solid #ccc; border-radius: 4px; padding: 0 5px; }
