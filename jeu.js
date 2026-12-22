@@ -218,14 +218,15 @@
     { id: 'cheval', x: 81, y: 16, w: 5, h: 3, front: { x: 83, y: 19 }, len: 1 },
     { id: 'carabine', x: 89, y: 16, w: 5, h: 3, front: { x: 91, y: 19 }, len: 1 },
     { id: 'danse', x: 82, y: 44, w: 10, h: 6, front: { x: 86, y: 50 }, len: 2 },
+    { id: 'musee', x: 66, y: 43, w: 12, h: 7, front: { x: 71, y: 50 }, len: 1 },
   ];
   // fête foraine (en haut à droite) + cinéma
   rect(ground, 78, 8, 18, 2, 1); rect(ground, 78, 24, 18, 2, 1); rect(ground, 78, 40, 18, 2, 1);
   rect(ground, 80, 1, 15, 22, 3); rect(ground, 86, 1, 2, 23, 1); rect(ground, 80, 11, 15, 2, 1); rect(ground, 80, 20, 15, 2, 1);
   BLDG.forEach(b => { rect(ground, b.front.x, b.front.y, 2, b.len || (b.id === 'concert' ? 5 : 4), 1); rect(solid, b.x, b.y, b.w, b.h, 1); for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) things[I(i, j)] = { type: b.id, b }; });
   place('lamp', 70, 19, 1, 1, true); place('lamp', 73, 19, 1, 1, true); place('lamp', 70, 36, 1, 1, true); place('lamp', 73, 36, 1, 1, true);
-  place('billboard', 67, 2, 6, 4, true); place('pine', 75, 2, 1, 2, true); place('pine', 77, 4, 1, 2, true); place('pine', 66, 44, 1, 2, true);
-  [[67, 21], [76, 21], [66, 38], [77, 38], [68, 46], [74, 47], [77, 50]].forEach(([x, y]) => place('pine', x, y, 1, 2, true));
+  place('billboard', 67, 2, 6, 4, true); place('pine', 75, 2, 1, 2, true); place('pine', 77, 4, 1, 2, true); 
+  [[67, 21], [76, 21], [66, 38], [77, 38], [78, 47]].forEach(([x, y]) => place('pine', x, y, 1, 2, true));
   place('roue', 80, 1, 6, 7, true); place('manege', 89, 2, 6, 5, true);
   place('chapiteau', 89, 7, 5, 4, true); for (let j = 7; j < 11; j++) for (let i = 89; i < 94; i++) things[I(i, j)] = { type: 'sign', s: { txt: () => ['🎪 LE GRAND CHAPITEAU', 'Ce soir : les rats acrobates de Ratounet, le chat-requin volant et Georgie l\'hippopotame équilibriste.', 'Complet. (Georgie a pris toutes les places.)'] } };
   place('ballons', 82, 8, 3, 2, true); place('pilier', 85, 23, 1, 1, true); place('pilier', 88, 23, 1, 1, true);
@@ -233,7 +234,7 @@
   STANDS.forEach(([x, y], k) => { place('stand', x, y, 3, 2, true, { k }); for (let j = y; j < y + 2; j++) for (let i = x; i < x + 3; i++) things[I(i, j)] = { type: 'bouffe', k }; });
   [[94, 8], [80, 9]].forEach(([x, y]) => place('lamp', x, y, 1, 1, true));
   place('pine', 79, 44, 1, 2, true); place('pine', 94, 44, 1, 2, true); place('cherry', 79, 48, 2, 2, true); place('cherry', 93, 47, 2, 2, true); place('lamp', 85, 50, 1, 1, true); place('lamp', 88, 50, 1, 1, true);
-  place('cherry', 70, 44, 2, 2, true); place('bench', 72, 50, 2, 1, true); place('cherry', 66, 26, 2, 2, true); place('cherry', 75, 26, 2, 2, true);
+  place('bench', 74, 50, 2, 1, true); place('lamp', 69, 50, 1, 1, true); place('lamp', 74, 51, 1, 1, true); place('cherry', 66, 26, 2, 2, true); place('cherry', 75, 26, 2, 2, true);
 
   // panneaux
   const signs = [
@@ -270,6 +271,7 @@
   ];
   { const gi = objs.findIndex(o => o.x === 8 && o.y === 3); if (gi >= 0) objs.splice(gi, 1); rect(solid, 8, 3, 1, 1, 0); }
   npcs.push({ kind: 'teddy', name: 'Georgie', x: 8, y: 3, home: [0, 0, 0, 0], wander: false, georgie: true });
+  npcs.push({ kind: 'renard', name: save.rounard ? 'Rounard' : '???', x: 65, y: 46, home: [64, 41, 15, 11], rounard: true });
   const VPALS = ['#e0435a', '#5b8fd6', '#4fa36b', '#d98a3a', '#8a6ad1', '#3fb0b0', '#f2a6c4', '#ffd65a', '#222', '#fff'];
   const HAIRS = ['#2a1a10', '#3b2219', '#7a4a2e', '#c98a3a', '#f3ead2', '#222', '#9a9aa0', '#d8342c', '#5a3a8a'];
   const SKINS = ['#f6d2b5', '#f2c6a0', '#d9a57a', '#a8704a', '#7a4a2e'];
@@ -491,6 +493,35 @@
       const dx = cx0 - 20, dy = y0 + H - 36; f(c, dx - 2, dy - 2, 44, 38, outl); f(c, dx, dy, 19, 36, '#3a0a10'); f(c, dx + 21, dy, 19, 36, '#3a0a10'); f(c, dx + 3, dy + 3, 13, 20, '#7fd6e8'); f(c, dx + 24, dy + 3, 13, 20, '#7fd6e8'); f(c, dx + 4, dy + 4, 3, 18, '#d8f6ff'); f(c, dx + 25, dy + 4, 3, 18, '#d8f6ff'); f(c, dx + 15, dy + 25, 2, 6, gold); f(c, dx + 23, dy + 25, 2, 6, gold);
       f(c, cx0 - 14, y0 + H, 28, 64, '#b01e2e'); f(c, cx0 - 14, y0 + H, 2, 64, gold); f(c, cx0 + 12, y0 + H, 2, 64, gold); for (let k = 0; k < 64; k += 8) f(c, cx0 - 12, y0 + H + k, 24, 1, '#9a1424');
       [cx0 - 24, cx0 + 21].forEach(px => { for (let k = 0; k < 3; k++) { f(c, px, y0 + H + 6 + k * 20, 3, 11, gold); disc(c, px + 1, y0 + H + 5 + k * 20, 2, '#ffd65a'); } f(c, px + 1, y0 + H + 10, 1, 42, '#c0392b'); f(c, px + 2, y0 + H + 10, 1, 42, '#8a1f2a'); });
+    } else if (b.id === 'musee') {
+      // inspiré du musée des Beaux-Arts de Lyon (palais Saint-Pierre, place des Terreaux) : façade classique en pierre blonde
+      const cx0 = x0 + W / 2, pierre = '#e9d9b4', joint = '#d6c398', ombre = '#c4ae80', ardoise = '#4a5563', gold = '#d8b04a';
+      // toit d'ardoise
+      f(c, x0, y0 + 2, W, 14, outl); f(c, x0 + 2, y0 + 4, W - 4, 10, ardoise); for (let k = x0 + 4; k < x0 + W - 4; k += 6) f(c, k, y0 + 5, 1, 8, '#3a4452');
+      if (!OCEAN) f(c, x0 + 2, y0 + 2, W - 4, 3, '#fff');
+      [x0 + 24, x0 + W - 34].forEach(lx => { f(c, lx, y0 - 2, 10, 10, outl); f(c, lx + 1, y0 - 1, 8, 8, ardoise); f(c, lx + 3, y0 + 1, 4, 5, '#cfe6f5'); });
+      // corps en pierre
+      f(c, x0, y0 + 16, W, H - 22, outl); f(c, x0 + 2, y0 + 17, W - 4, H - 24, pierre);
+      for (let j = y0 + 22; j < y0 + H - 8; j += 6) f(c, x0 + 2, j, W - 4, 1, joint);
+      f(c, x0 + 2, y0 + 54, W - 4, 3, ombre); f(c, x0 + 2, y0 + 17, W - 4, 3, ombre); // corniches
+      // pilastres
+      for (let k = 0; k < 7; k++) { const px = x0 + 8 + k * ((W - 22) / 6); f(c, px, y0 + 20, 5, H - 28, '#f3e6c6'); f(c, px + 4, y0 + 20, 1, H - 28, ombre); }
+      // fenêtres cintrées sur deux niveaux
+      const fen = (fx, fy, fw, fh) => { f(c, fx - 1, fy + 3, fw + 2, fh - 2, outl); disc(c, fx + fw / 2, fy + 4, fw / 2 + 1, outl); f(c, fx, fy + 4, fw, fh - 4, '#3a5a78'); disc(c, fx + fw / 2, fy + 4, fw / 2, '#3a5a78'); f(c, fx + fw / 2, fy, 1, fh, '#c9d8e4'); f(c, fx, fy + fh / 2, fw, 1, '#c9d8e4'); f(c, fx + 1, fy + 5, 2, fh - 8, '#7aa2c2'); };
+      for (let k = 0; k < 6; k++) { const fx = x0 + 15 + k * ((W - 22) / 6); if (Math.abs(fx + 5 - cx0) < 18) continue; fen(fx, y0 + 26, 10, 22); fen(fx, y0 + 62, 10, 26); }
+      // portail central à fronton
+      f(c, cx0 - 20, y0 + 22, 40, H - 30, '#f3e6c6'); f(c, cx0 - 20, y0 + 22, 1, H - 30, ombre); f(c, cx0 + 19, y0 + 22, 1, H - 30, ombre);
+      c.fillStyle = outl; c.beginPath(); c.moveTo(cx0 - 24, y0 + 30); c.lineTo(cx0, y0 + 16); c.lineTo(cx0 + 24, y0 + 30); c.fill();
+      c.fillStyle = '#f3e6c6'; c.beginPath(); c.moveTo(cx0 - 20, y0 + 29); c.lineTo(cx0, y0 + 19); c.lineTo(cx0 + 20, y0 + 29); c.fill();
+      disc(c, cx0, y0 + 25, 3, gold);
+      f(c, cx0 - 18, y0 + 31, 36, 12, '#1a1222'); label(c, 'Musée', cx0, y0 + 41, 12, '#ffd65a', '#000', SCRIPT);
+      f(c, cx0 - 11, y0 + H - 38, 22, 30, outl); disc(c, cx0, y0 + H - 37, 11, outl); f(c, cx0 - 9, y0 + H - 36, 18, 28, '#5a2a1a'); disc(c, cx0, y0 + H - 36, 9, '#5a2a1a'); f(c, cx0, y0 + H - 44, 1, 36, '#3a1a10'); f(c, cx0 - 4, y0 + H - 22, 2, 3, gold); f(c, cx0 + 3, y0 + H - 22, 2, 3, gold);
+      // bannières d'expo
+      [[cx0 - 34, '#c2185b'], [cx0 + 24, '#2a6ab0']].forEach(([bx, col]) => { f(c, bx, y0 + 60, 10, 30, col); f(c, bx, y0 + 90, 3, 3, col); f(c, bx + 7, y0 + 90, 3, 3, col); f(c, bx + 2, y0 + 64, 6, 8, '#fff7e0'); f(c, bx + 3, y0 + 66, 4, 3, col); });
+      // soubassement + marches
+      f(c, x0 + 2, y0 + H - 8, W - 4, 2, ombre); for (let k = 0; k < 3; k++) f(c, cx0 - 16 - k * 3, y0 + H - 6 + k * 2, 32 + k * 6, 2, k % 2 ? '#d9cfb8' : '#e8dfca');
+      fitLabel(c, 'BEAUX-ARTS · RATVILLE', cx0, y0 + 14, W - 70, 5, '#fff7e0', '#1a1222');
+      b.lights = []; for (let k = x0 + 10; k < x0 + W - 8; k += 12) b.lights.push([k, y0 + 57]);
     } else if (b.id === 'danse') {
       const cx0 = x0 + W / 2, gold = '#d8b04a';
       f(c, x0, y0 + 10, W, H - 10, outl); f(c, x0 + 2, y0 + 12, W - 4, H - 14, '#f3d9e4'); for (let k = x0 + 6; k < x0 + W - 4; k += 8) f(c, k, y0 + 14, 1, H - 18, '#ebc6d6');
@@ -591,8 +622,10 @@
     dog: ['dd..........', 'dddd........', 'dkdlll......', 'ddlllllllldd', '.dllllllllld', '..llllllll..', '..l.l..l.l..'],
     teddy: ['..xx.....xx..', '.xhhxxxxxhhx.', '.hhhhhhhhhhh.', '.hkhhhhhhhkh.', 'xhhhhhhhhhhhx', 'xhhnhhhhhnhhx', '.hhhhhhhhhhh.', '..xxhhhhhxx..', '.chhhhhhhhhc.', '.chhhhhhhhhc.', 'cchhhhhhhhhcc', 'ccc.......ccc'],
     shark: ['....bb.......', '..bbbbbb.....', '.bbbbbbbb....', 'bwwwwwwwwb...', 'bwoooooowbbb.', 'bwoeoeoowbb..', 'bwwwnnwwwb...', '.wwwwwwww....', 'oowwwwwwoo...', 'oowwwwwwoo...', '.ww....ww....'],
+    renard: ['.dd.....dd.', '.ooo...ooo.', '.ooooooooo.', '.ookoookoo.', '.owwwwwwwo.', '..wwwkwww..', '...wwwww...', '..ggggggg..', '.gggwwwggg.', 'ogggggggggo', 'dgyyyyyyygdo', '.gggggggggoo', '.ggggggggg.w', '..gg...gg..', '..dd...dd..'],
     raccoon: ['.g...g......', 'ggggggg.....', 'wbwgbwgg....', 'gggggggggbgb', '.ggggggggbgb', '..g.g..g.g..'],
   };
+  const FOXPAL = { o: '#e8842c', d: '#7a3a1a', w: '#fff4e0', k: '#222', g: '#2f8f86', y: '#f0c040' };
   const SHPAL = { b: '#3aa0e0', w: '#ffffff', o: '#f0a040', e: '#2f8a8a', n: '#c25a5a' };
   const APAL = { h: '#a3a3ad', x: '#83838f', c: '#efe6cf', n: '#5a5a66', g: '#9a9aa8', p: '#f2a6c4', k: '#222', o: '#f0a040', d: '#8a5a32', l: '#c99a6a', b: '#2a2a32', w: '#fff' };
   const CATPALS = [{ o: '#f0a040', k: '#222' }, { o: '#555560', k: '#ffd65a' }];
@@ -642,7 +675,7 @@
   const bookOpen = () => !$('#book').classList.contains('hidden');
   const titleOpen = () => !$('#title').classList.contains('hidden');
   const sceneOpen = () => !!$('#scene') && !$('#scene').classList.contains('hidden');
-  const uiBusy = () => !!dlg || modalOpen() || bookOpen() || titleOpen() || sceneOpen() || finEnCours || !$('#lightbox').classList.contains('hidden');
+  const uiBusy = () => !!dlg || modalOpen() || bookOpen() || titleOpen() || sceneOpen() || finEnCours || !$('#lightbox').classList.contains('hidden') || !$('#musee').classList.contains('hidden');
   let finEnCours = false;
   function openModal(html) { $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); }
   function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; }
@@ -674,6 +707,8 @@
     ['blindtest', '🎧', 'Oreille d\'or', 'Gagner le blind test'],
     ['fin', '💋', 'Pour toujours', 'Voir la fin de l\'histoire'],
     ['sharkai', '🦈', 'Reine de la fête', 'Gagner la grosse peluche à la course de chevaux'],
+    ['musee', '🏛️', 'Amatrice d\'art', 'Visiter le musée de Ratville'],
+    ['rounard', '🦊', 'Fine connaisseuse', 'Démasquer le drôle de marchand du musée'],
     ['cartes', '🃏', 'Attrapez-les toutes', 'Trouver les 6 cartes Pokémon'],
     ['cinephile', '🎬', 'Cinéphile', 'Voir la bande-annonce de L\'HOTISTE en entier'],
     ['ethan', '😡', 'Je note', 'Dire oui à Ethan au club (oups)'],
@@ -815,6 +850,39 @@
     const l = Object.values(CORR).sort((a, b) => a.n - b.n || a.i - b.i);
     return 'CORRECTIONS RATVILLE (à coller à Claude)\n\n' + l.map(x => `Maison ${x.n} · ${x.i < 0 ? 'la maison' : 'page ' + (x.i + 1)} · ${nomChamp(x.champ)}\nAVANT : ${x.avant}\nAPRÈS : ${x.apres}`).join('\n\n---\n\n') + '\n\nCODE : ' + JSON.stringify(l.map(({ n, i, champ, apres }) => ({ n, i, champ, apres })));
   }
+  /* ================= MUSÉE ================= */
+  const normMu = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+  const fillMu = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
+  function openMusee(focus) {
+    const M = C.musee; if (!M) return; ach('musee');
+    const box = $('#mu-salles'); $('#mu-nom').textContent = '🏛️ ' + (M.nom || 'Musée');
+    box.innerHTML = (M.salles || []).map((sa, k) => `<section class="mu-salle ${sa.fond ? 'mu-' + sa.fond : ''}"><div class="mu-plaque"><b>${esc(sa.titre)}</b>${sa.sousTitre ? `<span>${esc(sa.sousTitre)}</span>` : ''}</div><div class="mu-mur">${(sa.oeuvres || []).map((o, j) => {
+      const srcs = o.images || [o.src];
+      return `<figure class="mu-oeuvre ${o.socle ? 'socle' : ''} ${o.images ? 'bande' : ''}" data-k="${k}-${j}"><div class="mu-spot"></div><div class="mu-cadre">${srcs.map(sr => `<div class="mu-img" data-src="${esc(sr)}"><span>🖼️</span></div>`).join('')}</div>${o.socle ? '<div class="mu-colonne"></div>' : ''}<figcaption class="mu-cartel"><b>${esc(o.titre || '')}</b>${o.artiste ? `<span>${esc(o.artiste)}${o.date ? ', ' + esc(o.date) : ''}</span>` : ''}${o.note ? `<i>${esc(o.note)}</i>` : ''}</figcaption></figure>`; }).join('')}</div></section>`).join('');
+    box.querySelectorAll('.mu-img').forEach(d => { const sr = d.dataset.src; resolveSrc(sr).then(u => { const im = new Image(); im.onload = () => { d.innerHTML = ''; d.appendChild(im); }; im.src = u; d.onclick = () => { $('#lightbox-img').src = u; $('#lightbox').classList.remove('hidden'); }; },
+      () => { d.innerHTML = `<span>${verrou(sr) ? '🔒' : '🖼️'}</span>${verrou(sr) ? `<small>Exposée ${DATE1}</small>` : ''}`; }); });
+    $('#mu-tabs').innerHTML = (M.salles || []).map((sa, k) => `<button class="pbtn" data-salle="${k}">${esc((sa.titre || '').split('·')[0].trim() || 'Salle ' + (k + 1))}</button>`).join('');
+    $('#mu-tabs').querySelectorAll('[data-salle]').forEach(bt => bt.onclick = () => box.querySelectorAll('.mu-salle')[+bt.dataset.salle].scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    $('#musee').classList.remove('hidden'); box.scrollTop = 0;
+    if (focus) { const fig = [...box.querySelectorAll('.mu-img')].find(d => d.dataset.src === focus); if (fig) setTimeout(() => fig.closest('figure').scrollIntoView({ behavior: 'smooth', block: 'center' }), 150); }
+  }
+  function closeMusee() { $('#musee').classList.add('hidden'); }
+  $('#mu-x').onclick = closeMusee;
+  function parlerRounard(np) {
+    if (save.rounard) { say([fillMu(pickNoRepeat('rounard', (C.musee && C.musee.rounard && C.musee.rounard.apres) || ['Rounard : 🦊']))]); return; }
+    const R0 = (C.musee && C.musee.rounard) || {};
+    say((R0.intro || ['??? : Psst… toi. Une petite devinette : qui suis-je ? 🦊']).map(fillMu), () => {
+      openModal(`<h2>🦊 Qui suis-je ?</h2><div class="riddle-q">${esc(R0.question || 'Qui suis-je ?')}</div><input class="riddle-in" id="ro-in" autocomplete="off" placeholder="Son nom…"><div class="riddle-msg" id="ro-msg"></div><div class="row"><button class="pbtn pink" id="ro-ok">Valider</button><button class="pbtn" id="ro-ind">💡 Un indice ?</button><button class="pbtn" id="ro-x">Plus tard</button></div>`);
+      const inp = $('#ro-in'); inp.focus(); inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') $('#ro-ok').click(); };
+      $('#ro-ind').onclick = () => { $('#ro-msg').textContent = '🦊 « ' + (R0.indice || 'Je vends des fausses œuvres, c\'est tout.') + ' »'; };
+      $('#ro-x').onclick = closeModal;
+      $('#ro-ok').onclick = () => { const v = normMu(inp.value); const ok = v && (R0.reponses || ['rounard', 'redd']).some(r => { const n = normMu(r); return v === n || (n.length >= 5 && lev(v, n) <= 1); });
+        if (!ok) { sfx('error'); $('#ro-msg').textContent = '🦊 « Hé hé… non. Regarde-moi bien. »'; inp.select(); return; }
+        save.rounard = Date.now(); persist(); np.name = 'Rounard'; ach('rounard'); closeModal(); sfx('success'); startGlobalFx('feux', 4000);
+        say((R0.trouve || ['Rounard : Bien vu ! Tous mes tableaux sont authentiques. Enfin… presque 🦊']).map(fillMu)); };
+    });
+  }
   function fmtText(s) {
     return esc(s).replace(/~~(.+?)~~/g, '<del>$1</del>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
   }
@@ -897,6 +965,10 @@
         const tige = document.createElement('div'); tige.className = 'bq-tige'; tige.style.height = r + 'px'; tige.style.transform = `rotate(${ang}rad)`; box.prepend(tige);
         n++; sfx(n >= nb ? 'success' : 'blip'); el.querySelector('#bq-cons').textContent = n >= nb ? 'Le bouquet est prêt 💐 Joyeuse Saint-Valentin !' : `Encore ! (${n}/${nb})`;
         if (n >= nb) { el.querySelector('#bq-carte').classList.remove('hidden'); startFx('coeurs'); } };
+    },
+    musee(el, pg) {
+      el.innerHTML = `<div class="mu-ticket"><div class="mu-t-haut">🎟️ MUSÉE DE RATVILLE · ENTRÉE LIBRE</div><div class="ptitle">${esc(pg.titre || '')}</div><div class="mu-t-txt">${fmtText(pg.texte || '')}</div><button class="pbtn pink" id="mu-go">🏛️ Aller voir au musée</button></div>`;
+      el.querySelector('#mu-go').onclick = () => openMusee(pg.focus);
     },
     gateau(el, pg) {
       const nb = pg.bougies || 5;
@@ -992,6 +1064,8 @@
     const tot = Object.values(save.fruits || {}).reduce((a, b) => a + b, 0);
     const side = [
       ['🦈', 'La grosse peluche', 'Gagner la course de chevaux à la fête foraine', !!save.sharkai],
+      ['🏛️', 'Le musée', 'Visiter le musée de Ratville (en bas, à côté de la maison de la danse)', A('musee')],
+      ['🦊', save.rounard ? 'Qui suis-je ? Rounard !' : 'Qui suis-je ?', 'Un drôle de marchand rôde autour du musée…', !!save.rounard],
       ['🃏', 'Attrapez-les toutes', 'Trouver les cartes Pokémon cachées partout', Object.keys(save.cartes).length >= nbC, Object.keys(save.cartes).length + '/' + nbC],
       ['🎆', 'Les détails', 'Trouver les feux d\'artifice cachés dans le village', save.feux.length >= nbF, save.feux.length + '/' + nbF],
       ['🕺', 'Une danse inoubliable', 'Entrer dans la maison de la danse et dire oui', A('baile')],
@@ -1081,6 +1155,7 @@
       else if (np.sp === 'marius' && C.quizVillage) say(pickNoRepeat('sp-marius', S.lignes).map(fill).concat(['Marius : *remonte ses lunettes* 🤓 Bon. Je suis aussi ton prof de SY02, je te rappelle. Petite interro surprise ? 5 questions. Je veux du 5 de GPA, faillotte.']), () => quizVillage());
       else say(pickNoRepeat('sp-' + np.sp, S.lignes).map(fill));
       bubbles.push({ who: np, e: { juliette: '😏', manok: '💪', emma: '🥺', elena: '💗', anouk: '😍', mimi: '🙈', enzo: '🌙', marius: '⚽', tiramisu: '🍰', lucie: '🚪', marius: '🤓', isabella: '👜', cricrou: '🩼' }[np.sp] || '💗', t: 90 }); if (S.trouve && !save.talked['trouve-' + np.sp]) { save.talked['trouve-' + np.sp] = 1; persist(); sfx('success'); setTimeout(() => toast('🔎 Quête réussie : ' + S.trouve, 4000), 400); } if (np.sp === 'isabella' || np.sp === 'cricrou') return; setTimeout(() => bubbles.push({ who: P, e: ['😤', '😒', '🙄', '😠'][Math.random() * 4 | 0], t: 90 }), 600); return; }
+    if (np.rounard) { parlerRounard(np); return; }
     if (np.sharkai) { const pe = (C.fete && C.fete.peluche) || {}; say([pickNoRepeat('sharkai', pe.lignes || ['🦈'])]); bubbles.push({ who: np, e: '🦈', t: 90 }); return; }
     if (np.fin) { say([fill(pickNoRepeat('fin', np.finLignes || ['💗']))]); bubbles.push({ who: np, e: '💗', t: 90 }); bubbles.push({ who: P, e: '💗', t: 90 }); return; }
     if (np.name === 'Le prof de SY02' && C.quizVillage) { say([`${np.name} : ` + fill(pickNoRepeat('refus', C.refus || ['…'])), `${np.name} : Bon. Petite interro surprise ? 5 questions. Je veux du 5 de GPA, faillotte.`], () => quizVillage()); return; }
@@ -1122,7 +1197,7 @@
     if (titleOpen()) return;
     if (dlg && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE')) { e.preventDefault(); advanceDlg(); return; }
     if (baOpen() && !dlg) { if (e.code === 'Escape' && baStop) { e.preventDefault(); baStop(); return; } if (e.code === 'ArrowRight' || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); $('#ba-skip').click(); return; } return; }
-    if (e.code === 'Escape') { if (!$('#lightbox').classList.contains('hidden')) $('#lightbox').classList.add('hidden'); else if (modalOpen()) closeModal(); else if (bookOpen()) closeBook(); else if (sceneOpen()) closeScene(); return; }
+    if (e.code === 'Escape') { if (!$('#lightbox').classList.contains('hidden')) $('#lightbox').classList.add('hidden'); else if (!$('#musee').classList.contains('hidden')) closeMusee(); else if (modalOpen()) closeModal(); else if (bookOpen()) closeBook(); else if (sceneOpen()) closeScene(); return; }
     if (bookOpen() && !curGame) { if (e.code === 'ArrowRight') $('#book-next').click(); if (e.code === 'ArrowLeft') $('#book-prev').click(); return; }
     if (sceneOpen() && scene && scene.id === 'danse' && !dlg && !modalOpen() && (e.key || '').toLowerCase() === 'q') { e.preventDefault(); danseQ(); return; }
     if (uiBusy()) return;
@@ -1219,7 +1294,7 @@
     if (uiBusy() || P.moving) { el.classList.add('hidden'); return; }
     const { x, y } = facing(); let txt = '';
     if (inMap(x, y)) { const n = owner[I(x, y)]; if (n) txt = `Espace : ${isUnlocked(n) ? 'entrer dans la maison ' + n : 'frapper à la porte ' + n}`;
-      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : entrer dans la yourte ?!', sign: 'Espace : lire le panneau', concert: 'Espace : entrer au concert 🎤', club: 'Espace : entrer au 22h36 🪩', cinema: 'Espace : entrer au cinéma 🎬', cheval: 'Espace : jouer à la course de chevaux 🏇', carabine: 'Espace : jouer à la carabine 🎯', bouffe: 'Espace : acheter un truc 🍭', danse: 'Espace : entrer dans la maison de la danse 💃' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
+      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : entrer dans la yourte ?!', sign: 'Espace : lire le panneau', concert: 'Espace : entrer au concert 🎤', club: 'Espace : entrer au 22h36 🪩', cinema: 'Espace : entrer au cinéma 🎬', cheval: 'Espace : jouer à la course de chevaux 🏇', carabine: 'Espace : jouer à la carabine 🎯', bouffe: 'Espace : acheter un truc 🍭', danse: 'Espace : entrer dans la maison de la danse 💃', musee: 'Espace : entrer au musée 🏛️' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
     el.textContent = txt; el.classList.toggle('hidden', !txt);
   }
 
@@ -1301,7 +1376,7 @@
         cb.wins.forEach(([wx, wy], k) => { const hue = (t / 20 + k * 120) % 360; ctx.fillStyle = `hsl(${hue},80%,45%)`; ctx.fillRect(wx, wy, 20, 22); ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(wx + 2, wy + 2, 3, 8); for (let q = 0; q < 2; q++) { const bob = Math.abs(Math.sin(t / 180 + q * 1.7 + k)) * 2, sx = wx + 5 + q * 8, arm = Math.sin(t / 200 + q + k) > 0; f(ctx, sx, wy + 13 - bob, 4, 9 + bob, '#0b0710'); disc(ctx, sx + 2, wy + 10 - bob, 2, '#0b0710'); f(ctx, arm ? sx + 4 : sx - 1, wy + 6 - bob, 1, 6, '#0b0710'); } f(ctx, wx, wy + 20, 20, 2, '#120812'); });
         ctx.save(); ctx.globalAlpha = night ? 0.16 : 0.08; [[cb.x * T + 13, cb.y * T - 2, 0], [cb.x * T + cb.w * T - 13, cb.y * T - 2, 2]].forEach(([sx, sy, o]) => { const a = -Math.PI / 2 + Math.sin(t / 1400 + o) * 0.7; ctx.fillStyle = o ? '#5ad1ff' : '#ff4fa3'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a - 0.08) * 220, sy + Math.sin(a - 0.08) * 220); ctx.lineTo(sx + Math.cos(a + 0.08) * 220, sy + Math.sin(a + 0.08) * 220); ctx.fill(); }); ctx.restore(); } }
     // néons du quartier de la nuit
-    BLDG.forEach(b => (b.lights || []).forEach(([lx, ly], k) => { if ((Math.floor(t / 200) + k) % 3) f(ctx, lx, ly, 2, 2, b.id === 'club' ? ['#ff4fa3', '#5ad1ff', '#b98aff'][k % 3] : b.id === 'danse' ? ['#ff6fa8', '#ffd65a'][k % 2] : '#ffe27a'); }));
+    BLDG.forEach(b => (b.lights || []).forEach(([lx, ly], k) => { if ((Math.floor(t / 200) + k) % 3) f(ctx, lx, ly, 2, 2, b.id === 'club' ? ['#ff4fa3', '#5ad1ff', '#b98aff'][k % 3] : b.id === 'danse' ? ['#ff6fa8', '#ffd65a'][k % 2] : b.id === 'musee' ? '#fff2b0' : '#ffe27a'); }));
     // entités triées par y
     const ents = npcs.map(n => ({ y: n.py, d: () => drawNpc(n) })).concat([{ y: P.py, d: drawPlayer }]).sort((a, b) => a.y - b.y);
     ents.forEach(e => e.d());
@@ -1363,7 +1438,7 @@
       if (n.bequilles) { [n.px + 1, n.px + 14].forEach(bx => { f(ctx, bx, n.py + 6, 1, 10, '#9aa0a8'); f(ctx, bx - 1, n.py + 6, 3, 1, '#6a7078'); f(ctx, bx - 1, n.py + 15, 2, 1, '#333'); }); }
       if (n.ballon) { const bx = n.px + (n.dir === 'left' ? -2 : 12), by = n.py + 11 - Math.abs(Math.sin(performance.now() / 180)) * 4; disc(ctx, bx, by, 2, '#fff'); f(ctx, bx - 1, by - 1, 1, 1, '#222'); }
       return; }
-    const pal = n.kind === 'cat' ? Object.assign({}, APAL, CATPALS[n.name.length % 2]) : n.kind === 'shark' ? SHPAL : APAL;
+    const pal = n.kind === 'cat' ? Object.assign({}, APAL, CATPALS[n.name.length % 2]) : n.kind === 'shark' ? SHPAL : n.kind === 'renard' ? FOXPAL : APAL;
     const hop = n.moving ? Math.abs(Math.sin((n.px + n.py) / 3)) * 2 : 0;
     const rows = ANIM[n.kind];
     pattern(ctx, rows, n.px + 2, n.py + 16 - rows.length - 1 - hop, pal, 1, n.flip);
@@ -1537,7 +1612,7 @@
         <div style="margin-top:8px">Progression : 📖 ${Object.keys(save.opened).length}/26 · 🎮 ${Object.keys(save.jeux).length} · 🏆 ${Object.keys(save.ach || {}).length}/${ACH.length}</div>
         <div><button class="pbtn" id="dv-allach">Débloquer tous les succès</button><button class="pbtn" id="dv-allsac">Remplir le sac</button></div>
         <div style="margin-top:8px">Scènes & surprises :</div>
-        <div><button class="pbtn" id="dv-concert">🎤 Concert</button><button class="pbtn" id="dv-club">🪩 Boîte</button><button class="pbtn" id="dv-fin">💋 La fin</button><button class="pbtn" id="dv-elena">💗 Elena</button><button class="pbtn" id="dv-feux">🎆 Voir les feux cachés</button><button class="pbtn" id="dv-quiz">🎓 Quiz SY02</button><button class="pbtn" id="dv-blind">🎧 Blind test</button><button class="pbtn" id="dv-theme">🌊/❄️ Thème</button><button class="pbtn" id="dv-cine">🎬 Ciné</button><button class="pbtn" id="dv-cheval">🏇 Cheval</button><button class="pbtn" id="dv-carab">🎯 Carabine</button><button class="pbtn" id="dv-shark">🦈 Sharkai</button><button class="pbtn" id="dv-cartes">🃏 Voir les cartes</button><button class="pbtn" id="dv-danse">💃 Danse</button><button class="pbtn" id="dv-quetes">📜 Quêtes</button></div>
+        <div><button class="pbtn" id="dv-concert">🎤 Concert</button><button class="pbtn" id="dv-club">🪩 Boîte</button><button class="pbtn" id="dv-fin">💋 La fin</button><button class="pbtn" id="dv-elena">💗 Elena</button><button class="pbtn" id="dv-feux">🎆 Voir les feux cachés</button><button class="pbtn" id="dv-quiz">🎓 Quiz SY02</button><button class="pbtn" id="dv-blind">🎧 Blind test</button><button class="pbtn" id="dv-theme">🌊/❄️ Thème</button><button class="pbtn" id="dv-cine">🎬 Ciné</button><button class="pbtn" id="dv-cheval">🏇 Cheval</button><button class="pbtn" id="dv-carab">🎯 Carabine</button><button class="pbtn" id="dv-shark">🦈 Sharkai</button><button class="pbtn" id="dv-cartes">🃏 Voir les cartes</button><button class="pbtn" id="dv-danse">💃 Danse</button><button class="pbtn" id="dv-quetes">📜 Quêtes</button><button class="pbtn" id="dv-musee">🏛️ Musée</button><button class="pbtn" id="dv-rounard">🦊 Qui suis-je ?</button></div>
         <div style="margin-top:8px"><button class="pbtn" id="dv-reset">⚠️ Remettre à zéro toute la progression</button></div>`;
       $('#dv-check').onclick = checkContent;
       $('#dv-url').value = location.href.split('#')[0].split('?')[0].replace(/index\.html$/, '').replace(/\/?$/, '/') + 'bienvenue.html';
@@ -1553,6 +1628,7 @@
       $('#dv-blind').onclick = () => { needPerso(); blindTest(); };
       $('#dv-cine').onclick = () => { needPerso(); openScene('cinema'); };
       $('#dv-danse').onclick = () => { needPerso(); openScene('danse'); };
+      $('#dv-musee').onclick = () => { needPerso(); openMusee(); }; $('#dv-rounard').onclick = () => { needPerso(); const n = npcs.find(x => x.rounard); if (n) { delete save.rounard; n.name = '???'; parlerRounard(n); } };
       $('#dv-quetes').onclick = () => openQuetes();
       $('#dv-cheval').onclick = () => { needPerso(); jeuForain('cheval'); };
       $('#dv-carab').onclick = () => { needPerso(); jeuForain('carabine'); };
@@ -2183,7 +2259,8 @@
 
   /* ================= BÂTIMENTS ================= */
   function entrerBldg(id) {
-    if (id === 'concert' || id === 'club' || id === 'cinema' || id === 'danse') openScene(id);
+    if (id === 'musee') openMusee();
+    else if (id === 'concert' || id === 'club' || id === 'cinema' || id === 'danse') openScene(id);
     else if (id === 'cheval') jeuForain('cheval');
     else if (id === 'carabine') jeuForain('carabine');
   }
@@ -2294,5 +2371,5 @@
   porte(() => { if (wantsDev) devAuth(enableDev); });
   if (save.lastPerso === 'sirene') setTheme('sirene');
   requestAnimationFrame(frame);
-  window.RATVILLE = { save: () => save, DEV, paris, todayN, openBook, P, bfs, BILLET }; // pour le debug
+  window.RATVILLE = { save: () => save, DEV, paris, todayN, openBook, P, bfs, BILLET, npcs, talk: (n) => talk(n) }; // pour le debug
 })();

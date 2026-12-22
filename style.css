@@ -390,3 +390,62 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 #devpanel .dv-corr.ok { background: #f4fff7; border-color: #9fe0b5; color: #2a6a42; }
 #devpanel .dv-c1 { margin: 4px 0; font-size: 11px; } #devpanel .dv-c1 span { color: #555; }
 .ed > .row { position: sticky; bottom: -16px; background: linear-gradient(transparent, #f5ead3 30%); padding: 14px 0 10px; }
+
+/* ===== musée ===== */
+#musee { position: fixed; inset: 0; z-index: 44; background: #2a1a14; display: flex; flex-direction: column; }
+.mu-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; background: #1a0f0b; color: #f3e2c0; font-size: 13px; border-bottom: 4px solid #d8b04a; }
+#mu-salles { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+.mu-salle { padding: 26px 20px 60px; background: linear-gradient(#6b1f2a 0 78%, #3a1410 78% 80%, transparent 80%), repeating-linear-gradient(90deg, #8a5a32 0 46px, #7a4c28 46px 92px); background-color: #6b1f2a; min-height: 70vh; }
+.mu-salle.mu-bleu { background: linear-gradient(#1f3a5a 0 78%, #10203a 78% 80%, transparent 80%), repeating-linear-gradient(90deg, #8a5a32 0 46px, #7a4c28 46px 92px); }
+.mu-plaque { display: table; margin: 0 auto 26px; padding: 10px 22px; background: linear-gradient(#f3d27a, #c9a04a); border: 3px solid #6a4a1a; border-radius: 4px; text-align: center; color: #3a2408; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.mu-plaque b { display: block; font-size: 12px; } .mu-plaque span { display: block; font: italic 14px Georgia, serif; margin-top: 6px; }
+.mu-mur { display: flex; flex-wrap: wrap; gap: 46px 40px; justify-content: center; align-items: flex-end; }
+.mu-oeuvre { position: relative; margin: 0; display: flex; flex-direction: column; align-items: center; }
+.mu-spot { position: absolute; top: -26px; left: 50%; width: 220px; height: 120%; transform: translateX(-50%); background: radial-gradient(ellipse at top, rgba(255,240,200,.28), transparent 70%); pointer-events: none; }
+.mu-cadre { position: relative; padding: 12px; background: linear-gradient(135deg, #f5d77a, #b8862e 40%, #f0cf6a 60%, #9a6a1e); box-shadow: 0 10px 18px rgba(0,0,0,.45), inset 0 0 0 3px #7a5014; display: flex; gap: 6px; }
+.mu-oeuvre.bande .mu-cadre { flex-direction: column; background: #111; padding: 8px; box-shadow: 0 10px 18px rgba(0,0,0,.45); }
+.mu-img { width: 220px; min-height: 150px; background: #f3ead6; box-shadow: inset 0 0 0 4px #fffaf0; display: flex; align-items: center; justify-content: center; flex-direction: column; cursor: zoom-in; font-size: 30px; color: #8a7a5a; }
+.mu-img small { font: 12px system-ui; margin-top: 6px; }
+.mu-img img { display: block; max-width: 300px; max-height: 300px; width: auto; height: auto; border: 4px solid #fffaf0; }
+.mu-oeuvre.bande .mu-img { width: 150px; min-height: 100px; box-shadow: none; }
+.mu-oeuvre.bande .mu-img img { max-width: 150px; max-height: 150px; border: 0; }
+.mu-oeuvre.socle .mu-cadre { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 2px rgba(255,255,255,.4), 0 0 20px rgba(160,210,255,.25); padding: 10px 14px 0; }
+.mu-oeuvre.socle .mu-img { background: transparent; box-shadow: none; width: auto; }
+.mu-oeuvre.socle .mu-img img { max-height: 260px; border: 0; }
+.mu-colonne { width: 150px; height: 70px; background: linear-gradient(90deg, #d9d2c4, #fff 40%, #cfc6b5); border-top: 8px solid #efe9de; box-shadow: 0 8px 10px rgba(0,0,0,.35); }
+.mu-cartel { margin-top: 16px; max-width: 240px; padding: 8px 12px; background: #fffaf0; border-radius: 2px; box-shadow: 0 3px 0 rgba(0,0,0,.3); font: 13px/1.35 Georgia, serif; color: #2a1a10; text-align: left; }
+.mu-cartel b { display: block; font-size: 14px; } .mu-cartel span { display: block; color: #6a5a40; font-style: italic; } .mu-cartel i { display: block; margin-top: 4px; color: #8a1240; font-family: 'Caveat', cursive; font-size: 19px; font-style: normal; }
+.mu-ticket { max-width: 460px; margin: 30px auto; padding: 22px; text-align: center; background: #fffaf0; border: 3px dashed #c2185b; border-radius: 12px; box-shadow: 0 6px 0 rgba(0,0,0,.15); }
+.mu-t-haut { font-size: 8px; color: #c2185b; letter-spacing: 1px; margin-bottom: 10px; }
+.mu-t-txt { font: 16px/1.6 system-ui, sans-serif; margin: 10px 0 16px; }
+
+.mu-salle.mu-vert { background: linear-gradient(#24503a 0 78%, #12301f 78% 80%, transparent 80%), repeating-linear-gradient(90deg, #8a5a32 0 46px, #7a4c28 46px 92px); }
+.mu-salle.mu-violet { background: linear-gradient(#3e2458 0 78%, #251238 78% 80%, transparent 80%), repeating-linear-gradient(90deg, #8a5a32 0 46px, #7a4c28 46px 92px); }
+.mu-salle + .mu-salle { border-top: 10px solid #1a0f0b; }
+#mu-tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; flex: 1; margin: 0 12px; }
+#mu-tabs .pbtn { font-size: 8px; padding: 6px 8px; }
+.mu-img { width: auto; min-width: 180px; }
+.mu-spot { opacity: .55; height: 60%; }
+/* ===== panneau dev plus lisible ===== */
+#devpanel { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13px; line-height: 1.5; width: 400px; color: #1f2a24; background: #f7fbf8; border-radius: 14px; box-shadow: 0 0 0 3px #1f8a4c, 0 10px 30px rgba(0,0,0,.35); padding: 0 14px 14px; }
+#devpanel .dv-head { border-radius: 11px 11px 0 0; background: linear-gradient(#5ad18a, #3fb872); }
+#devpanel .dv-head b { font-family: "Press Start 2P", monospace; }
+#devpanel .dv-h-date { font-size: 11px; font-weight: 600; }
+#devpanel .pbtn { font-family: system-ui, -apple-system, sans-serif; font-weight: 600; font-size: 12px; padding: 7px 10px; margin: 3px 2px; border-radius: 8px; border-width: 2px; box-shadow: 0 2px 0 #3a3a52; }
+#devpanel .pbtn:active { transform: translateY(2px); box-shadow: none; }
+#devpanel .pbtn.green { background: #3fb872; color: #fff; border-color: #1f8a4c; }
+#devpanel .dv-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 4px 0 6px; }
+#devpanel .dv-tabs .pbtn { margin: 0; padding: 8px 2px; font-size: 11px; white-space: nowrap; }
+#devpanel #dv-mel { font-size: 13px; padding: 9px; }
+#devpanel #dv-body { margin-top: 8px; padding-top: 8px; border-top: 2px dashed #cfe9d8; }
+#devpanel #dv-body > div, #devpanel #dv-body > label { margin-bottom: 4px; }
+#devpanel label { font-size: 13px; }
+#devpanel input[type=checkbox] { width: 18px; height: 18px; accent-color: #3fb872; }
+#devpanel input, #devpanel select, #devpanel textarea { border: 2px solid #b9dcc6; border-radius: 8px; padding: 6px 8px; font-size: 13px; background: #fff; box-sizing: border-box; }
+#devpanel textarea#dv-json { font: 12px/1.4 ui-monospace, Menlo, monospace; width: 100%; min-height: 220px; }
+#devpanel b { color: #1f6a3c; }
+#devpanel .dv-row { padding: 8px 0; border-bottom: 1px solid #e2efe7; }
+#devpanel::-webkit-scrollbar { width: 8px; } #devpanel::-webkit-scrollbar-thumb { background: #9fd4b3; border-radius: 4px; }
+#devpanel.replie { box-shadow: none; }
+.mu-salle { --mur: #6b1f2a; background: linear-gradient(to top, transparent 0 46px, rgba(0,0,0,.35) 46px 52px, transparent 52px), repeating-linear-gradient(90deg, #8a5a32 0 46px, #7a4c28 46px 92px) bottom / 100% 46px no-repeat, var(--mur) !important; padding-bottom: 80px; }
+.mu-salle.mu-vert { --mur: #24503a; } .mu-salle.mu-violet { --mur: #3e2458; } .mu-salle.mu-bleu { --mur: #1f3a5a; }
