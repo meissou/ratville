@@ -170,7 +170,7 @@
       if (!force && (ground[I(i, j)] === 1 || solid[I(i, j)])) return false;
     }
     objs.push(Object.assign({ type, x, y, w, h }, extra || {}));
-    if (!['flower', 'line'].includes(type)) rect(solid, x, y, w, h, 1);
+    if (!['flower', 'line', 'plaza', 'papel'].includes(type)) rect(solid, x, y, w, h, 1);
     return true;
   }
   // arbres fruitiers
@@ -198,8 +198,12 @@
   for (let x = 51; x < 61; x++) { place('line', x, 1, 1, 1, true, { dir: 'h' }); place('line', x, 6, 1, 1, true, { dir: 'h' }); }
   place('line', 55, 2, 1, 4, true, { dir: 'v' });
   // Mexique
-  [[50, 13], [60, 13], [51, 21], [59, 20], [57, 15]].forEach(([x, y]) => place('cactus', x, y, 1, 1, true));
-  place('taco', 50, 16, 2, 2, true); place('pinata', 59, 16, 1, 2, true); place('sombrero', 52, 20, 1, 1, true);
+  place('plaza', 53, 17, 5, 3, true); // la place au dallage talavera
+  place('temple', 48, 12, 5, 4, true); place('temple', 58, 12, 4, 3, true); // petits temples mayas
+  place('poteau', 53, 16, 1, 1, true); place('poteau', 58, 16, 1, 1, true); place('papel', 53, 16, 5, 1, true);
+  [[51, 21], [60, 21], [48, 19], [61, 17]].forEach(([x, y]) => place('cactus', x, y, 1, 1, true));
+  [[49, 17], [60, 16], [52, 22], [58, 22], [61, 19]].forEach(([x, y]) => place('agave', x, y, 1, 1, true));
+  place('taco', 49, 20, 2, 2, true); place('pinata', 59, 18, 1, 2, true); place('sombrero', 52, 20, 1, 1, true);
   // parc
   for (let x = 49; x < 62; x++) { if (x !== 54 && x !== 55) { place('fence', x, 27, 1, 1, true); } place('fence', x, 38, 1, 1, true); }
   for (let y = 28; y < 38; y++) { place('fence', 49, y, 1, 1, true); place('fence', 61, y, 1, 1, true); }
@@ -398,6 +402,29 @@
       case 'sign': f(m, px + 7, py + 8, 2, 8, '#6b4226'); f(m, px + 1, py + 2, 14, 8, '#5a3a22'); f(m, px + 2, py + 3, 12, 6, '#c99a5e'); f(m, px + 4, py + 5, 8, 1, '#5a3a22'); f(m, px + 4, py + 7, 5, 1, '#5a3a22'); break;
       case 'goal': f(m, px + 4, py, 8, 32, '#fff'); f(m, px + 6, py + 2, 4, 28, '#cfe3d0'); for (let k = 4; k < 30; k += 4) f(m, px + 6, py + k, 4, 1, '#fff'); break;
       case 'line': if (o.dir === 'h') f(m, px, py + 7, T, 2, '#fff'); else f(m, px + 7, py, 2, o.h * T, '#fff'); if (o.dir === 'v') { m.strokeStyle = '#fff'; m.lineWidth = 2; m.beginPath(); m.arc(px + 8, py + 32, 14, 0, Math.PI * 2); m.stroke(); } break;
+      case 'temple': { // petite pyramide maya à degrés
+        const Wt = o.w * T, Ht = o.h * T, N = o.h + 1, pierre = ['#b9a27a', '#ad966e', '#a28b63', '#97805a', '#8d7652'];
+        f(m, px + 2, py + Ht - 3, Wt - 2, 4, 'rgba(0,0,0,.18)');
+        for (let k = 0; k < N; k++) { const ins = k * Math.floor(Wt / (2 * N + 2)), hh = Math.floor((Ht - 14) / N), y = py + Ht - (k + 1) * hh;
+          f(m, px + ins, y, Wt - 2 * ins, hh, pierre[k % 5]); f(m, px + ins, y, Wt - 2 * ins, 2, '#d1bc93'); f(m, px + ins, y + hh - 1, Wt - 2 * ins, 1, '#6f5c3e');
+          for (let b = px + ins + 3; b < px + Wt - ins - 3; b += 7) f(m, b, y + 3 + (k % 2) * 2, 2, 1, '#7d6a4a');
+          if (k % 2 === 0) { f(m, px + ins, y + 2, 3, 2, '#6a8f48'); f(m, px + Wt - ins - 4, y + hh - 4, 3, 2, '#5f8540'); } }
+        const sw = Math.max(10, Math.floor(Wt / 4)), sx = px + Wt / 2 - sw / 2; // grand escalier central
+        f(m, sx, py + 12, sw, Ht - 12, '#cdb68c'); for (let y = py + 14; y < py + Ht; y += 3) f(m, sx, y, sw, 1, '#a68f66'); f(m, sx - 2, py + 12, 2, Ht - 12, '#7d6a4a'); f(m, sx + sw, py + 12, 2, Ht - 12, '#7d6a4a');
+        const tw = sw + 10, tx = px + Wt / 2 - tw / 2; // le petit sanctuaire au sommet
+        f(m, tx, py + 2, tw, 11, '#a88f66'); f(m, tx, py + 2, tw, 2, '#c94a3a'); f(m, tx + 2, py, tw - 4, 2, '#c94a3a'); f(m, tx + tw / 2 - 3, py + 5, 6, 8, '#2a1d14');
+        f(m, tx + 1, py + 5, 2, 2, '#2fb39a'); f(m, tx + tw - 3, py + 5, 2, 2, '#2fb39a'); break; }
+      case 'plaza': { // dallage façon talavera
+        const pal = ['#2a5aa8', '#f2ead8', '#e0b13a', '#f2ead8'];
+        for (let j = 0; j < o.h * 2; j++) for (let i = 0; i < o.w * 2; i++) { const x = px + i * 8, y = py + j * 8; f(m, x, y, 8, 8, (i + j) % 2 ? '#f2ead8' : '#e8dcc2'); f(m, x, y, 8, 1, 'rgba(120,90,50,.25)'); f(m, x, y, 1, 8, 'rgba(120,90,50,.25)');
+          if ((i + j) % 2 === 0) { f(m, x + 3, y + 1, 2, 6, pal[0]); f(m, x + 1, y + 3, 6, 2, pal[0]); f(m, x + 3, y + 3, 2, 2, pal[2]); } }
+        break; }
+      case 'poteau': f(m, px + 7, py - 6, 2, 22, '#6b4226'); f(m, px + 6, py - 7, 4, 2, '#8a5a32'); f(m, px + 5, py + 14, 6, 2, 'rgba(0,0,0,.2)'); break;
+      case 'papel': { // guirlande de papel picado entre deux poteaux
+        const L = o.w * T, cols = ['#e0435a', '#ffb02e', '#2fb39a', '#8a4fd8', '#ff6fa8', '#3a8ee0'];
+        for (let x = 0; x < L; x++) { const y = py - 5 + Math.round(Math.sin(x / L * Math.PI) * 7); f(m, px + 8 + x, y, 1, 1, '#4a3a2a'); if (x % 9 === 0 && x > 2 && x < L - 6) { const c = cols[(x / 9 | 0) % 6]; f(m, px + 8 + x, y + 1, 7, 7, c); f(m, px + 10 + x, y + 3, 1, 1, '#fff7'); f(m, px + 12 + x, y + 5, 1, 1, '#fff7'); f(m, px + 9 + x, y + 7, 1, 1, c); f(m, px + 13 + x, y + 7, 1, 1, c); } }
+        break; }
+      case 'agave': for (let k = -3; k <= 3; k++) { const h = 9 - Math.abs(k) * 2; f(m, px + 7 + k * 2, py + 14 - h, 2, h, k % 2 ? '#4f8f7a' : '#5fa38c'); } f(m, px + 3, py + 13, 10, 2, '#3f7563'); break;
       case 'cactus': f(m, px + 6, py + 2, 4, 14, '#2f8a4e'); f(m, px + 2, py + 6, 3, 2, '#2f8a4e'); f(m, px + 2, py + 3, 2, 4, '#2f8a4e'); f(m, px + 11, py + 8, 3, 2, '#2f8a4e'); f(m, px + 12, py + 4, 2, 5, '#2f8a4e'); f(m, px + 7, py + 2, 1, 14, '#46a866'); f(m, px + 7, py + 1, 2, 1, '#e0435a'); break;
       case 'taco': f(m, px + 2, py + 8, 2, 24, '#5a3a22'); f(m, px + 28, py + 8, 2, 24, '#5a3a22'); f(m, px + 4, py + 9, 24, 12, '#2a1a22');
         disc(m, px + 16, py + 14, 4, '#c98a6a'); f(m, px + 11, py + 9, 10, 3, '#c99a3a'); f(m, px + 9, py + 11, 14, 1, '#e8c060'); f(m, px + 13, py + 18, 7, 3, '#e0435a');
