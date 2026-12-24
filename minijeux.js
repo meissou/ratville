@@ -418,9 +418,73 @@
     return { destroy() {} };
   }
 
+  /* ---------------- LANCER DE HACHE ---------------- */
+  function hache(el, page, onWin, sfx) {
+    const { wrap, res } = setup(el, page);
+    const { cv, ctx } = makeCanvas(wrap); wrap.appendChild(res);
+    const goal = page.objectif || 12, LANCERS = page.lancers || 5, CX = W / 2, CY = 118, RAY = 78;
+    let etape = 0, ax = 0, ay = 0, lance = null, plantees = [], score = 0, n = 0, won = false, msg = '', msgT = 0, mille = false, t0 = performance.now(), fin = false;
+    const tir = () => {
+      if (won || lance) return;
+      if (fin) { plantees = []; score = 0; n = 0; fin = false; mille = false; etape = 0; return; }
+      if (etape === 0) { etape = 1; sfx && sfx('blip'); return; }
+      etape = 0; n++; lance = { tx: CX + ax, ty: CY + ay, p: 0 }; sfx && sfx('blip');
+    };
+    cv.addEventListener('pointerdown', (e) => { e.preventDefault(); tir(); });
+    const unk = bindKeys((e, d) => { if (d && e.code === 'Space') { e.preventDefault(); tir(); } });
+    const dessHache = (x, y, rot, s) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+      ctx.fillStyle = '#7a4a24'; ctx.fillRect(-3, -4, 6, 46); ctx.fillStyle = '#5a3418'; ctx.fillRect(-3, 30, 6, 4); ctx.fillRect(-3, 38, 6, 3);
+      ctx.fillStyle = '#9aa3ad'; ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(-22, -14); ctx.quadraticCurveTo(-28, 0, -22, 12); ctx.lineTo(-3, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#dfe5ea'; ctx.beginPath(); ctx.moveTo(-22, -14); ctx.quadraticCurveTo(-28, 0, -22, 12); ctx.lineTo(-19, 9); ctx.quadraticCurveTo(-24, 0, -19, -11); ctx.closePath(); ctx.fill();
+      ctx.restore(); };
+    const stop = loop((dt) => {
+      const t = (performance.now() - t0) / 1000;
+      // mur en planches
+      ctx.fillStyle = '#6b4226'; ctx.fillRect(0, 0, W, H);
+      for (let y = 0; y < H; y += 32) { ctx.fillStyle = (y / 32) % 2 ? '#734829' : '#683f23'; ctx.fillRect(0, y, W, 31); ctx.fillStyle = '#4e2e17'; ctx.fillRect(0, y + 31, W, 1); }
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, H - 60, W, 60);
+      // cible (rondin)
+      ctx.fillStyle = '#4e2e17'; ctx.beginPath(); ctx.arc(CX + 3, CY + 5, RAY + 8, 0, 7); ctx.fill();
+      ctx.fillStyle = '#d9b07a'; ctx.beginPath(); ctx.arc(CX, CY, RAY + 6, 0, 7); ctx.fill();
+      [[RAY, '#f4efe4'], [RAY * 0.76, '#c8323c'], [RAY * 0.52, '#f4efe4'], [RAY * 0.3, '#c8323c'], [RAY * 0.12, '#ffd65a']].forEach(([r, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7); ctx.fill(); });
+      ctx.strokeStyle = 'rgba(90,52,24,.35)'; ctx.lineWidth = 1; for (let r = 10; r < RAY; r += 9) { ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7); ctx.stroke(); }
+      plantees.forEach(p => dessHache(p.x + 12, p.y + 4, -0.5, 0.7));
+      // visée : d'abord gauche-droite, puis haut-bas
+      if (!lance && !won && !fin) {
+        if (etape === 0) ax = Math.sin(t * 2.6) * (RAY + 20); else ay = Math.sin(t * 3.1) * (RAY + 20);
+        ctx.strokeStyle = '#ffd65a'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(CX + ax, CY - RAY - 20); ctx.lineTo(CX + ax, CY + RAY + 20); ctx.stroke();
+        if (etape === 1) { ctx.beginPath(); ctx.moveTo(CX - RAY - 20, CY + ay); ctx.lineTo(CX + RAY + 20, CY + ay); ctx.stroke(); }
+        ctx.setLineDash([]);
+        if (etape === 1) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(CX + ax, CY + ay, 7, 0, 7); ctx.stroke(); }
+        dessHache(CX + 150, H - 80, -0.3 + Math.sin(t * 3) * 0.05, 1.1);
+      }
+      if (lance) {
+        lance.p += 0.05 * dt; const p = Math.min(1, lance.p), x = CX + 150 + (lance.tx - CX - 150) * p, y = H - 80 + (lance.ty - (H - 80)) * p - Math.sin(p * Math.PI) * 40;
+        dessHache(x, y, p * Math.PI * 4, 1.1 - p * 0.4);
+        if (lance.p >= 1) {
+          const d = Math.hypot(lance.tx - CX, lance.ty - CY); let pts = 0;
+          if (d <= RAY * 0.12) { pts = 5; mille = true; msg = '🎯 Dans le mille !'; }
+          else if (d <= RAY * 0.3) { pts = 4; msg = '+4'; } else if (d <= RAY * 0.52) { pts = 3; msg = '+3'; } else if (d <= RAY * 0.76) { pts = 2; msg = '+2'; } else if (d <= RAY) { pts = 1; msg = '+1'; } else msg = 'Raté ! 🙈';
+          if (pts) { plantees.push({ x: lance.tx, y: lance.ty }); sfx && sfx(pts >= 4 ? 'coin' : 'blip'); } else sfx && sfx('error');
+          score += pts; msgT = 60; lance = null;
+          if ((score >= goal || mille) && !won) { won = true; onWin(); sfx && sfx('success'); }
+          else if (n >= LANCERS && !won) fin = true;
+        }
+      }
+      pixText(ctx, 'Points ' + score + '/' + goal, 14, H - 16, 10, '#fff', 'left');
+      pixText(ctx, 'Haches ' + (LANCERS - n), W - 14, H - 16, 10, '#fff', 'right');
+      if (msgT > 0) { msgT -= dt; pixText(ctx, msg, CX, CY + RAY + 34, 13, '#ffd65a'); }
+      if (won) banner(ctx, 'VIKING ! 🪓', mille ? 'Dans le mille 🎯' : score + ' points');
+      else if (fin) banner(ctx, 'Encore !', 'Clique pour réessayer');
+      res.textContent = won ? '🎉 Gagné ! La suite est débloquée ▶' : fin ? 'Clique ou Espace pour recommencer' : etape === 0 ? 'Clique (ou Espace) pour bloquer la visée gauche-droite' : 'Et maintenant la hauteur : clique (ou Espace) pour lancer !';
+    });
+    return { destroy() { stop(); unk(); } };
+  }
+
   window.MiniJeux = {
     create(el, page, onWin, sfx) {
-      const f = { flappy, attrape, taupe, penalty, memory, grattage, pinata, motscroises }[page.jeu];
+      const f = { flappy, attrape, taupe, penalty, memory, grattage, pinata, motscroises, hache }[page.jeu];
       if (!f) { el.textContent = 'Jeu inconnu : ' + page.jeu; return { destroy() {} }; }
       return f(el, page, onWin, sfx);
     }

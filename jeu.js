@@ -1268,7 +1268,7 @@
     const tot = Object.values(save.fruits || {}).reduce((a, b) => a + b, 0);
     const side = [
       ['🦈', 'La grosse peluche', 'Gagner la course de chevaux à la fête foraine', !!save.sharkai],
-      ['🏛️', 'Le musée', 'Visiter le musée de Ratville (en bas, à côté de la maison de la danse)', A('musee')],
+      ['🏛️', 'Le musée', 'Visiter le musée de Ratville', A('musee')],
       ['🦊', save.rounard ? 'Qui suis-je ? Rounard !' : 'Qui suis-je ?', 'Un drôle de marchand rôde autour du musée…', !!save.rounard],
       ['🃏', 'Attrapez-les toutes', 'Trouver les cartes Pokémon cachées partout', Object.keys(save.cartes).length >= nbC, Object.keys(save.cartes).length + '/' + nbC],
       ['🎆', 'Les détails', 'Trouver les feux d\'artifice cachés dans le village', save.feux.length >= nbF, save.feux.length + '/' + nbF],
@@ -2063,11 +2063,14 @@
   function concertParoles(id) {
     parolesDe(id).then(P => { if (!P || !scene || scene.id !== 'concert' || !P.lignes || !P.lignes.length) return; scene.par = P;
       const dev = DEV.on && !DEV.melina;
-      if (dev) { scene.add('🎤 Caler les paroles', () => calerParoles(P, id)); if (P.t && P.t.length === P.lignes.length) scene.add('🎯 Tester l\'arrêt', () => { if (!scAudio) return; scene.test = true; scene.trouve = false; scene.rate = false; scAudio.currentTime = Math.max(0, P.t[P.trou] - 10); scAudio.play().catch(() => {}); }); }
+      if (dev) { scene.add('🎤 Caler les paroles', () => calerParoles(P, id));
+        const decal = (d) => { P.decalage = Math.round(((+P.decalage || 0) + d) * 100) / 100; const key = 'paroles|-1|' + id + '.decalage'; CORR[key] = { n: 'paroles', i: -1, champ: id + '.decalage', avant: '', apres: JSON.stringify(P.decalage), t: Date.now() }; corrSave(); toast(`🎤 Paroles ${P.decalage > 0 ? 'en avance' : P.decalage < 0 ? 'en retard' : 'à l\'heure'} de ${Math.abs(P.decalage).toFixed(2)} s (pense à 🚀)`, 2500); if ($('#devpanel') && DEV.on) buildDev(); };
+        scene.add('⏪ Paroles plus tard', () => decal(-0.25)); scene.add('⏩ Paroles plus tôt', () => decal(0.25)); if (P.t && P.t.length === P.lignes.length) scene.add('🎯 Tester l\'arrêt', () => { if (!scAudio) return; scene.test = true; scene.trouve = false; scene.rate = false; scAudio.currentTime = Math.max(0, P.t[P.trou] - 10); scAudio.play().catch(() => {}); }); }
       if (!(P.t && P.t.length === P.lignes.length)) { if (dev) toast('🎤 Les paroles ne sont pas encore calées sur la musique : clique « 🎤 Caler les paroles » (seulement toi le vois).', 6000); return; }
       lancerPanneau(P);
     });
   }
+  const AVANCE = 0.6;
   function lancerPanneau(P) {
     let box = $('#sc-paroles'); if (!box) { box = document.createElement('div'); box.id = 'sc-paroles'; $('#scene').appendChild(box); }
     box.classList.remove('hidden'); let dernier = -2, bloque = false;
@@ -2078,11 +2081,11 @@
     scene.parT = setInterval(() => {
       if (!scene || scene.id !== 'concert' || !scAudio) { clearInterval(scene && scene.parT); return; }
       if (scene.cal) return;
-      const ct = scAudio.currentTime; let cur = -1; for (let k = 0; k < P.t.length; k++) if (P.t[k] <= ct) cur = k;
+      const ct = scAudio.currentTime + AVANCE + (+P.decalage || 0); let cur = -1; for (let k = 0; k < P.t.length; k++) if (P.t[k] <= ct) cur = k; // AVANCE : on affiche la ligne un peu avant (le temps de réaction au calage)
       if (cur !== dernier) { dernier = cur; rendu(Math.max(cur, 0)); }
       if (scene.rate) return;
       const jeu = (!save.parolesOk || scene.test) && !scene.trouve;
-      if (jeu && !bloque && $('#modal').classList.contains('hidden') && ct >= P.t[P.trou] - 0.25 && ct < P.t[P.trou] + 1.5) { bloque = true; scAudio.pause(); quizParoles(P, () => { bloque = false; dernier = -2; }); }
+      if (jeu && !bloque && $('#modal').classList.contains('hidden') && ct >= P.t[P.trou] - 0.1 && ct < P.t[P.trou] + 1.5) { bloque = true; scAudio.pause(); quizParoles(P, () => { bloque = false; dernier = -2; }); }
     }, 100);
   }
   function quizParoles(P, apres) {
