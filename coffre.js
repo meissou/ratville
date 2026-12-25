@@ -67,7 +67,7 @@
       const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64d(d.sel), iterations: d.iter, hash: 'SHA-256' }, base, 256));
       const tout = JSON.parse(new TextDecoder().decode(await aesDec(b64e(bits), b64d(d.coffre))));
       Object.assign(cles, tout); try { sessionStorage.setItem(DEVK, JSON.stringify(tout)); } catch (e) {}
-      if (tout[1]) garder(1, tout[1]); // musiques, cartes, photo de Sharkai : débloquées pour toujours sur ce navigateur
+      if (tout[1]) garder(1, tout[1]); if (tout.m) garder('m', tout.m); // musiques, cartes, photo de Sharkai : débloquées pour toujours sur ce navigateur
       await toutLire(); return true;
     } catch (e) { return false; }
   }
@@ -133,5 +133,10 @@
     return maisons;
   }
   async function paroles() { if (!C.parolesEnc) return {}; let k = cles[1]; if (!k) k = await cle(1); return JSON.parse(deUtf8(await aesDec(k, b64d(C.parolesEnc)))); }
-  window.Coffre = { paroles, publier, testerJeton, ouvrir, pret: (n) => !!pret[n], dev, devActif, toutLire, fichier };
+  // mot de passe d'entrée → clé des musiques (gardée dans le navigateur)
+  async function porte(v) { try { const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(v), 'PBKDF2', false, ['deriveBits']);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode('ratville-musique'), iterations: 200000, hash: 'SHA-256' }, base, 256));
+    cles.m = b64e(bits); garder('m', cles.m); } catch (e) { console.warn(e); } }
+  const musiqueOk = () => !!cles.m || !Object.values(C.fichiers || {}).some(e => e.n === 'm');
+  window.Coffre = { porte, musiqueOk, paroles, publier, testerJeton, ouvrir, pret: (n) => !!pret[n], dev, devActif, toutLire, fichier };
 })();

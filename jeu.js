@@ -112,7 +112,7 @@
   }
   // fichiers (mp3, pochettes) : chiffrés dans la version en ligne
   function resolveSrc(src) { if (!src) return Promise.reject(Error('vide')); if (/^clair\//.test(src)) return Promise.resolve(src); if (COF && C.fichiers && C.fichiers[src]) return COF.fichier(src); if (COF && C.coffre) return Promise.reject(Error('absent')); return Promise.resolve(src); }
-  const verrou = (src) => !DEV.on && !!(COF && C.fichiers && src && C.fichiers[src]); // chiffré avec la clé de la maison 1 → libre le 1er février
+  const verrou = (src) => !DEV.on && !!(COF && C.fichiers && src && C.fichiers[src] && C.fichiers[src].n !== 'm'); // chiffré avec la clé de la maison 1 → libre le 1er février
   const DATE1 = 'le 1er février à minuit';
   const dispoCache = {};
   function fichierDispo(src) {
@@ -2698,7 +2698,7 @@
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#hud button, #devpanel button, #dpad button'); if (b) b.blur(); }, true);
   /* ================= PORTE D'ENTRÉE ================= */
   function porte(suite) {
-    const P0 = C.porte; if (!P0 || !P0.empreinte || localStorage.getItem('ratville-porte') === P0.empreinte || !(window.crypto && crypto.subtle)) return suite();
+    const P0 = C.porte; if (!P0 || !P0.empreinte || (localStorage.getItem('ratville-porte') === P0.empreinte && (!COF || !COF.musiqueOk || COF.musiqueOk())) || !(window.crypto && crypto.subtle)) return suite();
     const el = $('#porte'), inp = $('#porte-in'), msg = $('#porte-msg'); el.classList.remove('hidden');
     $('#porte-q').textContent = P0.question || 'Mot de passe'; $('#porte-f').textContent = P0.format || '';
     let essais = 0; setTimeout(() => inp.focus(), 100);
@@ -2706,7 +2706,7 @@
       if (v.length !== 8) { msg.textContent = '8 chiffres : JJMMAAAA (jour, mois, année, tout attaché)'; return; }
       crypto.subtle.digest('SHA-256', new TextEncoder().encode('ratville-porte:' + v)).then(h => {
         const hex = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('');
-        if (hex === P0.empreinte) { localStorage.setItem('ratville-porte', hex); initAudio(); sfx('success'); el.classList.add('hidden'); suite(); }
+        if (hex === P0.empreinte) { localStorage.setItem('ratville-porte', hex); if (COF && COF.porte) COF.porte(v).then(() => { if (bgAudio && !pisteOk) applyPiste(); }); initAudio(); sfx('success'); el.classList.add('hidden'); suite(); }
         else { essais++; sfx('error'); inp.value = ''; msg.textContent = essais >= 3 ? 'Toujours pas… réfléchis bien : le jour où tout a commencé 🥺 (JJMMAAAA)' : 'Mauvaise date ! 🙈 Rappel : JJMMAAAA, sans espaces'; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); }
       }); };
     $('#porte-ok').onclick = ok; inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') ok(); };
