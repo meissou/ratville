@@ -1987,7 +1987,8 @@
     if (d <= 1 && !el.moving) {
       const g = npcs.find(n => n.georgie); const gl = fill(pickNoRepeat('sp-elena-g', S.georgie));
       if (g && g.follow) bubbles.push({ who: g, e: '😤', t: 120 });
-      say([fill(pickNoRepeat('sp-elena-c', S.crie)), g && g.follow ? gl : gl.replace('Georgie :', 'Georgie (qui a tout vu depuis la maison) :')], fini); return;
+      const sk = npcs.find(n => n.sharkai); if (sk) bubbles.push({ who: sk, e: '🦈', t: 120 });
+      say([fill(pickNoRepeat('sp-elena-c', S.crie)), g && g.follow ? gl : gl.replace('Georgie :', 'Georgie (qui a tout vu depuis la maison) :'), sk && S.sharkai ? fill(pickNoRepeat('sp-elena-s', S.sharkai)) : ''], fini); return;
     }
     if (el.chaseT > 45000) { fini(); return; }
     if (!el.moving) { const p = bfs(el.x, el.y, P.x, P.y); if (p && p.length > 1) { const nx = p[0]; if (!(nx.x === P.x && nx.y === P.y)) { el.dir = nx.x > el.x ? 'right' : nx.x < el.x ? 'left' : nx.y > el.y ? 'down' : 'up'; el.flip = el.dir === 'right'; el.moving = true; el.tx = nx.x; el.ty = nx.y; } } }
@@ -2622,7 +2623,7 @@
     const gagne = () => {
       stop(); clearInterval(watch); sfx('success'); save.fete[kind] = Date.now(); persist();
       closeModal();
-      if (cheval) { if (!save.sharkai) say(['Le forain : Bravo championne ! 🏇 Premier cheval arrivé… tu gagnes LA GROSSE PELUCHE !'], () => gagnerSharkai()); else toast('🎉 Encore gagné ! Sharkai est fière de toi 🦈'); }
+      if (cheval) { if (!save.sharkai) say(['Le forain : Bravo championne ! 🏇 Premier cheval arrivé… tu gagnes LA GROSSE PELUCHE !'], () => gagnerSharkai()); else { toast('🎉 Encore gagné ! Sharkai est fière de toi 🦈'); setTimeout(() => montrerSharkai(false), 350); } }
       else if (!save.cartes['sortie2farfadet']) say(['Le forain : Dans le mille ! 🎯 Le lot de la carabine, c\'est… une carte Pokémon rare !'], () => trouverCarte('sortie2farfadet'));
       else toast('🎯 Encore dans le mille ! Tireuse d\'élite.');
     };
@@ -2678,10 +2679,17 @@
     npcs.push(n);
   }
   function gagnerSharkai() {
-    const pe = (C.fete && C.fete.peluche) || { nom: 'Sharkai' }; save.sharkai = Date.now(); persist(); ach('sharkai'); spawnSharkai(); startGlobalFx('feux', 5000);
+    const pe = (C.fete && C.fete.peluche) || { nom: 'Sharkai' }; save.sharkai = Date.now(); persist(); ach('sharkai'); startGlobalFx('feux', 5000);
+    setTimeout(() => montrerSharkai(true), 350); // la photo d'abord, elle la ferme, et ENSUITE Sharkai la suit
+  }
+  function montrerSharkai(nouveau) {
+    const pe = (C.fete && C.fete.peluche) || { nom: 'Sharkai' };
     openModal(`<h2>🦈 ${esc(pe.nom)} !</h2><div class="sharkai-photo"></div><div class="riddle-q">${esc(pe.texte || '')}</div><div class="row"><button class="pbtn pink" id="sh-x">Je l'adore 🦈</button></div>`);
     resolveSrc(pe.photo).then(u => { const im = new Image(); im.src = u; im.onerror = () => im.remove(); $('.sharkai-photo') && $('.sharkai-photo').appendChild(im); }, () => { if (verrou(pe.photo) && $('.sharkai-photo')) $('.sharkai-photo').innerHTML = `<div class="riddle-q">🔒 Sa photo se révélera ${DATE1} 📸</div>`; });
-    $('#sh-x').onclick = closeModal;
+    const btn = $('#sh-x'); btn.disabled = true; setTimeout(() => { btn.disabled = false; }, 700); // évite qu'une touche du dialogue la ferme aussitôt
+    const suivre = () => { if (nouveau && !npcs.some(n => n.sharkai)) { spawnSharkai(); toast('🦈 Sharkai te suit maintenant !', 3000); } };
+    btn.onclick = () => { closeModal(); suivre(); };
+    const w = setInterval(() => { if (!modalOpen() || !$('.sharkai-photo')) { clearInterval(w); suivre(); } }, 400);
   }
 
   // un bouton cliqué ne doit pas garder le focus (sinon Espace le re-clique)
