@@ -2207,6 +2207,7 @@
   }
   function dansePropose() {
     const D = C.salleDanse || {}, fill = (t) => String(t).replace(/\{auteur\}/g, C.auteur);
+    const pi0 = (C.bandeSon || []).find(x => x.id === D.chanson); if (pi0 && pi0.src) fichierDispo(pi0.src); // la chanson se prépare pendant l'accueil : elle part tout de suite au « Oui »
     say((D.accueil || ['Tu danses ?']).map(fill), () => {
       if (!scene || scene.id !== 'danse') return; const btns = $('#scene-btns'); btns.innerHTML = '';
       scene.add('💃 Oui !', () => { scene.etat = 'duo'; scene.tE = performance.now(); sfx('success'); ach('baile'); danseMusique(); danseBoutons(); say((D.oui || ['💗']).map(fill)); }, 'pink');
