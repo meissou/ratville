@@ -110,15 +110,17 @@
   }
   // fichiers (mp3, pochettes) : chiffrés dans la version en ligne
   function resolveSrc(src) { if (!src) return Promise.reject(Error('vide')); if (/^clair\//.test(src)) return Promise.resolve(src); if (COF && C.fichiers && C.fichiers[src]) return COF.fichier(src); if (COF && C.coffre) return Promise.reject(Error('absent')); return Promise.resolve(src); }
-  const verrou = (src) => !!(COF && C.fichiers && src && C.fichiers[src]); // chiffré avec la clé de la maison 1 → libre le 1er février
+  const verrou = (src) => !DEV.on && !!(COF && C.fichiers && src && C.fichiers[src]); // chiffré avec la clé de la maison 1 → libre le 1er février
   const DATE1 = 'le 1er février à minuit';
   const dispoCache = {};
   function fichierDispo(src) {
     if (dispoCache[src]) return dispoCache[src];
-    return dispoCache[src] = resolveSrc(src).then((u) => new Promise((ok) => {
+    const p = dispoCache[src] = resolveSrc(src).then((u) => /^blob:/.test(u) ? u : new Promise((ok) => { // déchiffré = disponible (Safari ne charge pas toujours les métadonnées sans lecture)
       const a = new Audio(); let done = false; const fin = (v) => { if (!done) { done = true; ok(v ? u : null); } };
-      a.preload = 'metadata'; a.onloadedmetadata = () => fin(true); a.onerror = () => fin(false); setTimeout(() => fin(false), 6000); a.src = u;
+      a.preload = 'metadata'; a.onloadedmetadata = () => fin(true); a.oncanplay = () => fin(true); a.onerror = () => fin(false); setTimeout(() => fin(false), 8000); a.src = u; a.load();
     }), () => null);
+    p.then((u) => { if (!u) delete dispoCache[src]; }); // un échec ne reste pas en mémoire (ex. code dev tapé après)
+    return p;
   }
   function sfx(k) {
     if (!AC) return; const t = AC.currentTime;
