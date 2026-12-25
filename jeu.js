@@ -46,6 +46,7 @@
     if (!c || c._chiffre) return c; const neuf = !corrVues.has(c); let change = false;
     for (const [k, x] of Object.entries(CORR)) { if (x.n !== c.n) continue; const cible = x.i < 0 ? c : (c.pages || [])[x.i]; if (!cible) continue; const v = cheminGet(cible, x.champ);
       if (neuf && v === x.apres) { delete CORR[k]; change = true; continue; } // déjà en ligne : on oublie la correction
+      if (neuf && typeof v !== 'string' && x.avant !== '') { delete CORR[k]; change = true; continue; } // la page a changé de forme : correction périmée
       if (typeof v === 'string' && v !== x.apres) cheminSet(cible, x.champ, x.apres); }
     corrVues.add(c); if (change) corrSave(); return c;
   }
@@ -1317,7 +1318,7 @@
       ['⛺', 'Oulan bator', 'Trouver la yourte secrète', A('oulan')],
     ];
     const done = side.filter(x => x[3]).length;
-    const li = ([e, nom, d, ok, prog]) => `<div class="quete${ok ? ' ok' : ''}"><span>${e}</span><div><b>${esc(nom)}</b><small>${esc(d)}</small></div>${ok ? '<i class="q-ok">✓</i>' : prog ? `<i>${prog}</i>` : ''}</div>`;
+    const li = ([e, nom, d, ok, prog]) => `<div class="quete${ok ? ' ok' : ''}"><span>${e}</span><div><b>${esc(nom)}</b><small>${esc(d)}</small></div>${ok ? '<i class="q-ok">✓ Fait</i>' : prog ? `<i>${prog}</i>` : '<i class="q-todo">À faire</i>'}</div>`;
     carnet('quetes', 'Quêtes', 'Tout ce qui est hors des maisons, c\'est du bonus. Mais les détails comptent 👀', `
       <div class="quete main${save.fin ? ' ok' : ''}"><span>${save.fin ? '💋' : '💗'}</span><div><em>Quête principale</em><b>Un an avec ${esc(C.auteur)}</b><small>Ouvrir les 26 maisons, une par jour. La dernière cache le plus important : le hand placement et le bisou 💋</small>${barre(nbO, 26, 'linear-gradient(90deg,#ff8fbf,#e2588f)')}</div><i>${nbO}/26</i></div>
       <section class="cn-sec"><h3>Quêtes secondaires <em>${done}/${side.length}</em></h3>${barre(done, side.length, 'linear-gradient(90deg,#7fd48a,#3fae5a)')}<div class="quetes">${side.map(li).join('')}</div></section>`);
