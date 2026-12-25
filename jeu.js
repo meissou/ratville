@@ -88,7 +88,7 @@
   }
   // bande-son : chiptune du village ou un mp3 choisi dans les réglages
   let bgAudio = null, pisteOk = false, bgWanted = true;
-  function chipLevel() { return (bgWanted && !pisteOk ? 0.05 : 0) * R().mus / 100; }
+  function chipLevel() { return (bgWanted && !pisteOk && !C.musiqueFond ? 0.05 : 0) * R().mus / 100; } // musique de fond imposée : jamais l'ancienne chiptune, même pendant le chargement
   function setBgm(on) {
     bgWanted = on;
     if (AC) bgmGain.gain.setTargetAtTime(chipLevel(), AC.currentTime, 0.3);
@@ -98,12 +98,14 @@
     if (AC) { sfxGain.gain.value = R().fx / 100; bgmGain.gain.setTargetAtTime(chipLevel(), AC.currentTime, 0.1); }
     if (bgAudio) bgAudio.volume = Math.min(1, R().mus / 100);
   }
+  // Safari / Chrome refusent parfois la lecture sans geste : on relance au premier clic ou touche
+  function relancerAuClic(a) { const go = () => { removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); if (bgAudio === a && bgWanted && !sceneOpen() && a.paused) a.play().catch(() => {}); }; addEventListener('pointerdown', go, true); addEventListener('keydown', go, true); }
   function applyPiste() {
     const pi = (C.bandeSon || []).find(x => x.id === (C.musiqueFond || R().piste));
     if (bgAudio) { bgAudio.pause(); bgAudio = null; } pisteOk = false;
     if (pi && pi.src) {
       const a = new Audio(); a.loop = true; bgAudio = a; a.volume = Math.min(1, R().mus / 100);
-      resolveSrc(pi.src).then((u) => { if (bgAudio !== a) return; a.src = u; a.oncanplay = () => { if (bgAudio !== a || pisteOk) return; pisteOk = true; applyVolumes(); if (bgWanted && !sceneOpen()) a.play().catch(() => {}); }; a.onerror = () => { if (bgAudio === a) { pisteOk = false; applyVolumes(); } }; a.load(); },
+      resolveSrc(pi.src).then((u) => { if (bgAudio !== a) return; a.src = u; if (/^blob:/.test(u)) { pisteOk = true; applyVolumes(); if (bgWanted && !sceneOpen()) a.play().catch(() => relancerAuClic(a)); } a.oncanplay = () => { if (bgAudio !== a || pisteOk) return; pisteOk = true; applyVolumes(); if (bgWanted && !sceneOpen()) a.play().catch(() => {}); }; a.onerror = () => { if (bgAudio === a) { pisteOk = false; applyVolumes(); } }; a.load(); },
         () => { pisteOk = false; applyVolumes(); });
     }
     applyVolumes();
