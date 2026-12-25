@@ -883,3 +883,48 @@ video { max-width: 100%; max-height: 52vh; display: block; margin: 0 auto; borde
 #modal-box.carnet .set-perso i { background: linear-gradient(135deg, var(--acc), var(--acc2)) !important; color: #fff; font: 700 11px -apple-system, system-ui, sans-serif; border-radius: 99px; padding: 5px 10px; }
 #modal-box.carnet .cn-dev .pbtn { background: rgba(255,255,255,.06); color: var(--txt); border: 1px solid var(--ligne); box-shadow: none; border-radius: 12px; padding: 10px 14px; font: 600 13.5px -apple-system, system-ui, sans-serif; }
 @media (max-width: 640px) { #modal-box.carnet .cn-tab { padding: 9px 11px; font-size: 0; } #modal-box.carnet .cn-tab span { font-size: 17px; } #modal-box.carnet .quetes { grid-template-columns: 1fr; } }
+
+/* ================= CARNET CLAIR (25/12 soir) : même structure, fond clair ================= */
+#modal-box.carnet { --fond: #f7f6fb; --carte: #ffffff; --carte2: #ffffff; --txt: #1b1730; --gris: #6e6884; --ligne: rgba(27,23,48,.08);
+  background: radial-gradient(700px 360px at 0% -10%, color-mix(in srgb, var(--acc) 22%, transparent), transparent 65%), radial-gradient(600px 360px at 105% 0%, color-mix(in srgb, var(--acc2) 20%, transparent), transparent 65%), var(--fond) !important;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.6), 0 30px 80px rgba(20,10,40,.35); }
+#modal-box.carnet .cn-head { background: rgba(255,255,255,.72); box-shadow: 0 1px 0 var(--ligne); }
+#modal-box.carnet .cn-tabs { background: rgba(27,23,48,.05); }
+#modal-box.carnet .cn-tab:hover { color: var(--txt); background: rgba(255,255,255,.7); }
+#modal-box.carnet .cn-x { background: rgba(27,23,48,.06); }
+#modal-box.carnet .cn-x:hover { background: rgba(27,23,48,.12); color: var(--txt); }
+#modal-box.carnet .cn-titre h2 { background: linear-gradient(135deg, var(--txt) 35%, var(--acc)); -webkit-background-clip: text; background-clip: text; }
+#modal-box.carnet .cn-sec, #modal-box.carnet .cn-stat { background: #fff; border: 1px solid var(--ligne); box-shadow: 0 1px 2px rgba(27,23,48,.04), 0 8px 24px -12px rgba(27,23,48,.12); }
+#modal-box.carnet .cn-barre { background: rgba(27,23,48,.07); }
+/* album */
+#modal-box.carnet .acell { background: #fff !important; box-shadow: 0 1px 2px rgba(27,23,48,.04), 0 6px 18px -10px rgba(27,23,48,.18) !important; }
+#modal-box.carnet .acell:hover { border-color: color-mix(in srgb, var(--acc) 40%, transparent) !important; box-shadow: 0 14px 30px -14px var(--acc) !important; }
+#modal-box.carnet .acell .ac-num { color: rgba(27,23,48,.16) !important; }
+#modal-box.carnet .acell.open { background: linear-gradient(170deg, #fff 55%, color-mix(in srgb, var(--acc) 10%, #fff)) !important; }
+#modal-box.carnet .acell.locked { opacity: 1; background: rgba(255,255,255,.55) !important; box-shadow: none !important; border-style: dashed !important; }
+#modal-box.carnet .acell.special.locked .ac-num { color: color-mix(in srgb, var(--acc) 45%, transparent) !important; }
+/* sac */
+#modal-box.carnet .cn-stat span { background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 22%, #fff), color-mix(in srgb, var(--acc2) 14%, #fff)); }
+#modal-box.carnet .sac-letters { background: var(--fond); }
+#modal-box.carnet .sac-letter { background: linear-gradient(160deg, var(--acc), var(--acc2)); color: #fff; box-shadow: 0 6px 14px -4px var(--acc); }
+#modal-box.carnet .sac-letter small, #modal-box.carnet .sac-letter i { color: rgba(255,255,255,.8) !important; }
+#modal-box.carnet .carte-mini { background: var(--fond); }
+#modal-box.carnet .ach { background: var(--fond) !important; }
+#modal-box.carnet .ach span { background: rgba(27,23,48,.06) !important; }
+#modal-box.carnet .ach small { color: #9a94ad !important; }
+#modal-box.carnet .ach.on { background: linear-gradient(135deg, #fff4e3, #fff) !important; border-color: rgba(255,170,43,.45); }
+/* quêtes */
+#modal-box.carnet .quetes .quete { background: #fff !important; box-shadow: 0 1px 2px rgba(27,23,48,.04); }
+#modal-box.carnet .quetes .quete:hover { border-color: color-mix(in srgb, var(--acc) 40%, transparent) !important; box-shadow: 0 12px 26px -14px var(--acc); }
+#modal-box.carnet .quetes .quete > span { background: var(--fond) !important; }
+#modal-box.carnet .quetes .quete i { background: rgba(58,160,255,.12) !important; color: #1f7ae0 !important; }
+#modal-box.carnet .quetes .quete i.q-todo { background: rgba(27,23,48,.06) !important; color: var(--gris) !important; }
+#modal-box.carnet .quetes .quete i.q-ok { background: rgba(34,211,166,.16) !important; color: #0f9b77 !important; }
+#modal-box.carnet .quetes .quete.ok { background: linear-gradient(135deg, #e9fbf5, #fff 60%) !important; border-color: rgba(34,211,166,.35) !important; }
+#modal-box.carnet .quetes .quete.ok > span { background: rgba(34,211,166,.16) !important; }
+/* réglages */
+#modal-box.carnet input[type=range]::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 30%, transparent), 0 2px 6px rgba(27,23,48,.25) !important; }
+#modal-box.carnet .set-perso.glace { background: linear-gradient(135deg, #e3efff, #fff 70%) !important; }
+#modal-box.carnet .set-perso.ocean { background: linear-gradient(135deg, #dcf7f2, #fff 70%) !important; }
+#modal-box.carnet .cn-dev .pbtn { background: var(--fond); }
+#modal-box.carnet .cn-dev .pbtn:hover { background: #fff; border-color: color-mix(in srgb, var(--acc) 40%, transparent); }
