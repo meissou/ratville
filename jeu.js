@@ -366,8 +366,12 @@
           else { f(m, px + sx - 1, py + sy - 2, 3, 5, '#f5a623'); f(m, px + sx + 1, py + sy - 2, 1, 3, '#e8572a'); f(m, px + sx, py + sy - 3, 1, 1, '#3f8f4a'); }
         });
         break; }
-      case 'yurt': disc(m, px + 16, py + 20, 14, '#e8dcc0'); f(m, px + 2, py + 20, 28, 12, '#f3ead2'); f(m, px + 2, py + 20, 28, 2, '#c0392b'); f(m, px + 2, py + 26, 28, 1, '#5ad1ff');
-        f(m, px + 12, py + 22, 8, 10, '#c0392b'); f(m, px + 13, py + 23, 6, 9, '#ffd65a'); disc(m, px + 16, py + 6, 3, '#c0392b'); f(m, px + 4, py + 12, 24, 1, '#c99a3a'); f(m, px + 6, py + 4, 20, 3, '#fff'); break;
+      case 'yurt': // immeuble parisien (haussmannien), ex-yourte
+        f(m, px + 25, py, 3, 4, '#b5654a'); f(m, px + 3, py + 2, 26, 8, '#8796a8'); f(m, px + 5, py + 1, 22, 2, '#9aa8b8');
+        [7, 20].forEach(dx => { f(m, px + dx, py + 3, 5, 6, '#e8edf2'); f(m, px + dx + 1, py + 4, 3, 5, '#46648c'); });
+        f(m, px + 1, py + 9, 30, 2, '#e2d4b4'); f(m, px + 2, py + 11, 28, 21, '#f1e6cc'); f(m, px + 2, py + 18, 28, 1, '#dccca8'); f(m, px + 2, py + 25, 28, 1, '#dccca8');
+        [5, 14, 23].forEach(dx => [12, 19].forEach(dy => { f(m, px + dx, py + dy, 4, 5, '#46648c'); f(m, px + dx + 1, py + dy + 1, 1, 2, '#9fc0e6'); f(m, px + dx - 1, py + dy + 4, 6, 1, '#2a2a33'); f(m, px + dx - 1, py + dy + 3, 1, 1, '#2a2a33'); f(m, px + dx + 4, py + dy + 3, 1, 1, '#2a2a33'); }));
+        f(m, px + 13, py + 26, 6, 6, '#2f5a46'); f(m, px + 14, py + 27, 4, 5, '#3c7058'); f(m, px + 15, py + 29, 1, 1, '#ffd65a'); f(m, px + 5, py + 27, 4, 4, '#46648c'); f(m, px + 23, py + 27, 4, 4, '#46648c'); break;
       case 'cherry': f(m, px + 13, py + 20, 6, 12, '#7a4a2e'); disc(m, px + 16, py + 13, 12, '#e98fb4'); disc(m, px + 14, py + 11, 9, '#f4a7c6'); disc(m, px + 12, py + 8, 4, '#fbd0e2');
         for (let k = 0; k < 7; k++) f(m, px + 6 + rnd() * 20, py + 3 + rnd() * 6, 2, 2, '#fff'); break;
       case 'snowman': if (OCEAN) { f(m, px + 1, py + 9, 14, 7, '#e8c88a'); f(m, px + 3, py + 4, 10, 6, '#e8c88a'); f(m, px + 6, py + 1, 4, 4, '#e8c88a'); f(m, px + 1, py + 8, 2, 1, '#d9b877'); f(m, px + 13, py + 8, 2, 1, '#d9b877');
@@ -736,7 +740,7 @@
     ['gamer', '🏆', 'Tu AZUMZUMes tout', 'Gagner tous les mini-jeux'],
     ['bon', '🎟️', 'Profiteuse', 'Utiliser un bon'],
     ['georgie', '🧸', 'Doudou adopté', 'Se faire suivre par Georgie'],
-    ['oulan', '⛺', 'Oulan bator mon bébé', 'Trouver la yourte secrète'],
+    ['oulan', '🏙️', 'Appartement à Opéra', 'Trouver l\'appart parisien secret'],
     ['bouteille', '🍾', 'Bouteille à la mer', 'Repêcher la bouteille et lire son message'],
     ['paroles', '🎤', 'N\'oublie pas les paroles', 'Retrouver les paroles manquantes au concert'],
     ['code', '🔐', 'Hackeuse', 'Taper un code secret au clavier'],
@@ -1317,7 +1321,7 @@
       ['💸', 'Le billet perdu', 'Trouver un billet tombé par terre quelque part dans Ratville', !!save.billet],
       ['🧸', 'Doudou adopté', 'Se faire suivre par Georgie', A('georgie')],
       ['🍎', 'Cueilleuse pro', 'Cueillir 11 fruits', A('cueilleuse'), Math.min(tot, 11) + '/11'],
-      ['⛺', 'Oulan bator', 'Trouver la yourte secrète', A('oulan')],
+      ['🏙️', 'Appartement à Opéra', 'Trouver l\'appart parisien secret', A('oulan')],
     ];
     const done = side.filter(x => x[3]).length;
     const li = ([e, nom, d, ok, prog]) => `<div class="quete${ok ? ' ok' : ''}"><span>${e}</span><div><b>${esc(nom)}</b><small>${esc(d)}</small></div>${ok ? '<i class="q-ok">✓ Fait</i>' : prog ? `<i>${prog}</i>` : '<i class="q-todo">À faire</i>'}</div>`;
@@ -1340,7 +1344,7 @@
     if (th && th.type === 'bouteille') { bouteille(); return; }
     if (th && th.b) { entrerBldg(th.b.id); return; }
     if (th && th.type === 'bouffe') { standBouffe(th.k); return; }
-    if (th && th.type === 'yurt') { sfx('success'); ach('oulan'); say(['⛺ Une yourte… en plein Ratville ?!', 'Sur la porte, un petit mot : « Oulan bator mon bébé, Oulan bator. »', 'À l\'intérieur il y a un ticket : BON POUR UN VOYAGE EN MONGOLIE (un jour, promis). Et un Candy up. Avec un C.', 'Tu as trouvé le coin le plus secret de Ratville 🐀✨']); return; }
+    if (th && th.type === 'yurt') { sfx('success'); ach('oulan'); say(['🏙️ Un immeuble parisien… en plein Ratville ?!', 'Mhmmhmh, appartement à Opéra apparemment 👀', 'Tu as trouvé le coin le plus secret de Ratville 🐀✨']); return; }
     const np = npcAt(x, y); if (np) { talk(np); return; }
   }
   function whereIs(n) {
@@ -1366,7 +1370,7 @@
       if (npcs.filter(n => n.villager).every(n => save.talked[n.name])) ach('sociable'); }
     if (np.mayor) {
       save.ratou = (save.ratou || 0) + 1; persist();
-      if (save.ratou === 11) { ach('ratou'); say(['Ratounet : Tu m\'as parlé 11 fois. Notre chiffre. T\'es un pot de colle.', 'Bon… je te dis un secret. Tout en bas à droite du village, derrière la Piccola Italia, il y a une yourte. Oulan bator mon bébé 👀']); return; }
+      if (save.ratou === 11) { ach('ratou'); say(['Ratounet : Tu m\'as parlé 11 fois. Notre chiffre. T\'es un pot de colle.', 'Bon… je te dis un secret. Tout en bas à droite du village, derrière la Piccola Italia, il y a un appart parisien. Mhmmhmh 👀']); return; }
       const tn = todayN();
       let l;
       if (tn < 1) l = [`Le jeu commence ${dateLabel(1)}. Encore ${fmtDur(msUntil(1))} !`, 'En attendant tu peux visiter le quartier des réfs, tout à droite →'];
@@ -1528,7 +1532,7 @@
     if (uiBusy() || P.moving) { el.classList.add('hidden'); return; }
     const { x, y } = facing(); let txt = '';
     if (inMap(x, y)) { const n = owner[I(x, y)]; if (n) txt = `Espace : ${isUnlocked(n) ? 'entrer dans la maison ' + n : 'frapper à la porte ' + n}`;
-      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : entrer dans la yourte ?!', sign: 'Espace : lire le panneau', concert: 'Espace : entrer au concert 🎤', club: 'Espace : entrer au 22h36 🪩', cinema: 'Espace : entrer au cinéma 🎬', cheval: 'Espace : jouer à la course de chevaux 🏇', carabine: 'Espace : jouer à la carabine 🎯', bouffe: 'Espace : acheter un truc 🍭', danse: 'Espace : entrer dans la maison de la danse 💃', musee: 'Espace : entrer au musée 🏛️', bouteille: save.bouteille ? 'Espace : relire le message de la bouteille 🍾' : 'Espace : repêcher la bouteille 🍾' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
+      else if (things[I(x, y)]) txt = { fruit: 'Espace : cueillir un fruit', yurt: 'Espace : sonner à l\'interphone 🏙️', sign: 'Espace : lire le panneau', concert: 'Espace : entrer au concert 🎤', club: 'Espace : entrer au 22h36 🪩', cinema: 'Espace : entrer au cinéma 🎬', cheval: 'Espace : jouer à la course de chevaux 🏇', carabine: 'Espace : jouer à la carabine 🎯', bouffe: 'Espace : acheter un truc 🍭', danse: 'Espace : entrer dans la maison de la danse 💃', musee: 'Espace : entrer au musée 🏛️', bouteille: save.bouteille ? 'Espace : relire le message de la bouteille 🍾' : 'Espace : repêcher la bouteille 🍾' }[things[I(x, y)].type]; else if (npcAt(x, y)) txt = 'Espace : parler'; }
     el.textContent = txt; el.classList.toggle('hidden', !txt);
   }
 
@@ -1631,7 +1635,7 @@
     if (P.path.length) { const g = P.path[P.path.length - 1]; f(ctx, g.x * T + 6, g.y * T + 6, 4, 4, '#ff3d7f'); }
     // nuit
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (night) { ctx.fillStyle = 'rgba(20,25,70,0.28)'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    if (night) { ctx.fillStyle = 'rgba(40,50,120,0.12)'; ctx.fillRect(0, 0, cv.width, cv.height); }
     // neige
     const fday = flowerDay();
     ctx.fillStyle = fday ? '#ffb3cf' : '#fff';
